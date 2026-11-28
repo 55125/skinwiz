@@ -1,7 +1,7 @@
 // The bot filter's review mode (OPEN_FOR_REVIEW): `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clientIp, judge, LIMITS, recentHeavyVisitors } from "./anti-scrape";
+import { clientIp, judge, viaCloudflare, LIMITS, recentHeavyVisitors } from "./anti-scrape";
 
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36";
 let n = 0;
@@ -74,6 +74,19 @@ test("the visitor IP comes from CF-Connecting-IP only when the request arrives f
   // straight to the origin: a forged header is ignored
   assert.equal(clientIp(h("198.51.100.9")), "198.51.100.9");
   assert.equal(clientIp(new Headers({ "x-forwarded-for": "1.1.1.1, 198.51.100.9" })), "198.51.100.9");
+});
+
+test("viaCloudflare trusts Railway's rewritten X-Real-IP when it matches CF-Connecting-IP", () => {
+  // Railway behind Cloudflare: X-Real-IP is already the visitor (the Nov 2026 bug: this was false)
+  assert.equal(viaCloudflare(new Headers({ "x-real-ip": "203.0.113.7", "cf-connecting-ip": "203.0.113.7", "cf-ray": "a61b4f793b75a692-IAD" })), true);
+  // the Cloudflare edge itself as the peer
+  assert.equal(viaCloudflare(new Headers({ "x-real-ip": "172.70.1.2", "cf-connecting-ip": "203.0.113.7" })), true);
+  // straight to the origin with a forged header for someone else
+  assert.equal(viaCloudflare(new Headers({ "x-real-ip": "198.51.100.9", "cf-connecting-ip": "203.0.113.7", "cf-ray": "x" })), false);
+  // no cf-ray, or no CF-Connecting-IP at all
+  assert.equal(viaCloudflare(new Headers({ "x-real-ip": "203.0.113.7", "cf-connecting-ip": "203.0.113.7" })), false);
+  assert.equal(viaCloudflare(new Headers({ "x-real-ip": "203.0.113.7" })), false);
+  assert.equal(viaCloudflare(new Headers()), false);
 });
 
 test("AI assistants calling the MCP endpoint from scripting libraries get the API budget, not the automated page budget", () => {

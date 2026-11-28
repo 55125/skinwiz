@@ -286,11 +286,23 @@ for (const r of ["2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b50
   CLOUDFLARE.addSubnet(r.split("/")[0], Number(r.split("/")[1]), "ipv6");
 }
 
-/** True when the request reached us through Cloudflare, so its CF-* headers can be believed. */
+/**
+ * True when the request reached us through Cloudflare, so its CF-* headers can be believed.
+ *
+ * Railway's edge overwrites X-Real-IP on every request. When the connection
+ * comes from a Cloudflare range and carries CF-Connecting-IP, Railway puts the
+ * visitor's own address there (so X-Real-IP equals CF-Connecting-IP), and a
+ * CF-Connecting-IP sent from anywhere else never reaches X-Real-IP. Older or
+ * IPv6 paths may still show the Cloudflare edge address, which counts too.
+ * A cf-ray id is required as well: Cloudflare adds one to every proxied request.
+ */
 export function viaCloudflare(headers: Headers): boolean {
   const real = headers.get("x-real-ip")?.trim();
   const peer = real || headers.get("x-forwarded-for")?.split(",").pop()!.trim() || null;
-  return peer !== null && fromCloudflare(peer);
+  if (peer === null) return false;
+  if (fromCloudflare(peer)) return true;
+  const cf = headers.get("cf-connecting-ip")?.trim();
+  return !!cf && isIP(cf) !== 0 && cf === peer && !!headers.get("cf-ray")?.trim();
 }
 
 function fromCloudflare(ip: string): boolean {

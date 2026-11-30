@@ -30,7 +30,10 @@ const CONCERN_FORMS: Record<string, { concernId: string; forms: string[] }> = {
 // search page shows a pointer for these.
 export type SearchHint = "hsa" | "rx-retinoid" | "kids";
 
-const STOPWORDS = new Set(["a", "an", "and", "the", "for", "with", "of", "to", "in", "on", "my", "best", "good", "product", "products", "&", "+"]);
+const STOPWORDS = new Set(["a", "an", "and", "the", "for", "with", "of", "to", "in", "on", "my", "best", "good", "product", "products", "&", "+",
+  // "honest company shampoo and body wash" (2026-11-30 weekly gaps): the
+  // catalog's brand is "Honest", so "company" matched nothing.
+  "company"]);
 
 // Multi-word phrases first, so "vitamin c" stays one term.
 const PHRASES: [string, string[]][] = [
@@ -89,6 +92,8 @@ const SYNONYMS: Record<string, string[]> = {
   cantabarai: ["cantabria"],
   // Beauty of Joseon, as "beauty of hossein" in the 2026-11-05 weekly gaps.
   hossein: ["joseon"],
+  // "rhode milky" (2026-11-30): Rhode's Glazing Milk and Highlight Milk.
+  milky: ["milk"],
 };
 
 // Topic words: they set a hint and are not matched against products.

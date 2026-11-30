@@ -45,6 +45,11 @@ test("Beauty of Joseon misspelling from the search log", () => {
   assert.deepEqual(alts("beauty of hossein"), [["beauty"], ["joseon"]]);
 });
 
+test("2026-11-30 search log: Rhode's milks and The Honest Company", () => {
+  assert.deepEqual(alts("rhode milky"), [["rhode"], ["milk"]]);
+  assert.deepEqual(alts("honest company shampoo and body wash"), [["honest"], ["shampoo"], ["body"], ["wash"]]);
+});
+
 test("short words only match at the start of a word", () => {
   const [spf] = parseSearch("spf").terms;
   assert.equal(spf.wordStart, true);

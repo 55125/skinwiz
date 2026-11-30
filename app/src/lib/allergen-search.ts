@@ -6,6 +6,7 @@
 import { ALLERGEN_GROUPS, allergensInList, CONTACT_ALLERGENS, getAllergen, normalizeForAllergens } from "@/db/contact-allergens";
 import { NOT_ON_LABELS } from "@/db/patch-test-series";
 import { casIndex } from "@/db/allergen-education";
+import { splitIngredientList } from "@/db/ingredient-parse";
 
 export type QueryAllergen = {
   id: string;
@@ -78,4 +79,18 @@ export function allergensInQuery(query: string): { allergens: QueryAllergen[]; a
   const ids = [...new Set(perPart.flat())];
   const allergens = ids.map(describe).filter((a): a is QueryAllergen => a !== null);
   return { allergens, allNamed: allergens.length > 0 && parts.every((p, i) => perPart[i].length > 0 && onlyNames(p, perPart[i])) };
+}
+
+/**
+ * True when the search is a product's ingredient list pasted in ("aqua, olea
+ * europaea (olive) fruit oil, butylene glycol, ..." in the 2026-11-30 weekly
+ * gaps). The search page sends one that finds no products to the ingredient
+ * list checker, which reads it and finds products with a similar formula. A
+ * list that is mostly patch-test allergens stays here for the allergen card.
+ */
+export function isPastedIngredientList(query: string): boolean {
+  const items = splitIngredientList(query);
+  if (items.length < 4) return false;
+  const allergenItems = items.filter((item) => idsIn(item).length > 0).length;
+  return allergenItems * 2 < items.length;
 }

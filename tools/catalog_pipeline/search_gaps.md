@@ -306,3 +306,12 @@ this machine's cache is smaller than the one the committed files were built from
 rerun would have rewritten other rows. Photos: one chosen for all 492 labels; production's hourly
 image sync (`lib/product-images/sync.ts`) downloads them after deploy. Inactive lists: 35 products
 gained a structured list (414 rows); the other 457 already had a usable list from their openFDA label.
+
+### Source sync, 2026-11-30 (report only, nothing applied)
+
+| Source | Returned | New | Notes |
+|---|---|---|---|
+| openFDA | 12,180 | 50 | 311 gone, 97 of them still in the NDC directory. New: 25 sunscreens (Coppertone, ILIA skin tints, CeraVe, EltaMD, Olay), antifungals, Axe/Dove antiperspirants, a CeraVe anti-dandruff wash |
+| OBF cosmetics | 3,376 | 34 | 1,024 more skipped by the US/Canada barcode filter; 138 gone. Several new ones are shampoos, conditioners and denture adhesives that the active matcher filed under skin niches |
+| OBF hair care | 476 | 5 | 37 more skipped by the barcode filter; 10 gone |
+| Brands: COSRX, First Aid Beauty, Skinfix | | | Failed: all three stores answered HTTP 429 to `/products.json` on every try (third week running for COSRX and First Aid Beauty, second for Skinfix). The two Skinfix products from 2026-11-22 are still not added |

@@ -1,12 +1,12 @@
 {
-  "checked": "2026-11-11",
+  "checked": "2026-12-01",
   "pages": {
     "https://eur-lex.europa.eu/eli/reg/2019/831/oj": {
       "hash": "1d21c6e8ed0bdae6",
       "chars": 61498
     },
     "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=108980": {
-      "hash": "b9d9b9b32f272e30",
+      "hash": "99e6f0cce2071413",
       "chars": 9107
     },
     "https://app.leg.wa.gov/RCW/default.aspx?cite=70A.560.020": {
@@ -14,8 +14,8 @@
       "chars": 6657
     },
     "https://legislature.vermont.gov/statutes/section/09/063/02494b": {
-      "hash": "8dbd066bf429f4ea",
-      "chars": 9056
+      "hash": "3a4797505af09012",
+      "chars": 9079
     },
     "https://mgaleg.maryland.gov/2021RS/Chapters_noln/CH_490_hb0643t.pdf": {
       "hash": "71b2d82b6fa71e60",
@@ -38,8 +38,8 @@
       "chars": 3532
     },
     "https://www.canada.ca/en/health-canada/services/consumer-product-safety/cosmetics/cosmetic-ingredient-hotlist-prohibited-restricted-ingredients/hotlist.html": {
-      "hash": "e72b4b9b52a9d470",
-      "chars": 53464
+      "hash": "c7e7f776ace74599",
+      "chars": 54043
     },
     "https://eur-lex.europa.eu/eli/reg/2014/1003/oj": {
       "hash": "2bd1db000e148f17",
@@ -54,7 +54,7 @@
       "chars": 11187
     },
     "https://www.federalregister.gov/d/2016-21337": {
-      "hash": "2a28c09102cdd78e",
+      "hash": "402f55bf483e374e",
       "chars": 175784
     },
     "https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-products-specific-topics/endocrine-disruptors_en": {
@@ -77,12 +77,16 @@
       "hash": "64109da25acd2589",
       "chars": 11173
     },
+    "https://www.nysenate.gov/legislation/laws/ENV/37-0117": {
+      "hash": "bf84a40acd8df84a",
+      "chars": 5500
+    },
     "https://eur-lex.europa.eu/eli/reg/2024/1328/oj": {
       "hash": "ad744bd733e7f289",
       "chars": 18627
     },
     "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=108981.5": {
-      "hash": "d078b2f7a0b4a5b7",
+      "hash": "7667ca057268bcf0",
       "chars": 2365
     },
     "https://www.revisor.mn.gov/statutes/cite/116.943": {
@@ -90,8 +94,8 @@
       "chars": 20337
     },
     "https://leg.colorado.gov/bills/hb22-1345": {
-      "hash": "6ca4c225ccf173b3",
-      "chars": 11983
+      "hash": "25d6fe095e9fdd97",
+      "chars": 11844
     },
     "https://legislature.maine.gov/statutes/38/title38sec1614.html": {
       "hash": "2806703131f7e49d",
@@ -122,7 +126,7 @@
       "chars": 2665
     },
     "https://www.federalregister.gov/d/2019-03019": {
-      "hash": "1cba1a0cdb5eff7f",
+      "hash": "7800b228872885ff",
       "chars": 512109
     },
     "https://www.oregon.gov/oha/ph/healthyenvironments/healthyneighborhoods/toxicsubstances/pages/index.aspx": {

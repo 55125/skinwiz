@@ -106,3 +106,18 @@ test("recheck fetches EUR-Lex and leginfo pages through routes the cloud can rea
   assert.match(fetchableUrl("https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=108981.5").url, /california\.public\.law\/codes\/health_and_safety_code_section_108981\.5$/);
   assert.equal(fingerprint("<p>Ban</p> 10:42 am").hash, fingerprint("<b>Ban</b>").hash);
 });
+
+test("Health Canada Hotlist, November 2026: comfrey and brucine banned, PHMB and two dyes limited", () => {
+  for (const id of ["symphytum-officinale-leaf-extract", "symphytum-officinale-rhizome-root-extract", "comfrey-extract", "brucine-sulfate"]) {
+    const [s] = regulatoryStatusFor([id], leaveOn);
+    assert.deepEqual(s.banned.map((a) => a.authority), ["canada"], id);
+  }
+  assert.ok(bannedIngredientIds(["symphytum-officinale-extract", "allantoin"]).includes("symphytum-officinale-extract"));
+  assert.deepEqual(substancesForIngredient("allantoin"), []);
+  const [phmb] = regulatoryStatusFor(["polyaminopropyl-biguanide"], leaveOn);
+  assert.equal(phmb.banned.length + phmb.bannedLater.length, 0);
+  assert.deepEqual(phmb.review.map((a) => a.authority), ["canada"]);
+  const dye = regulatoryStatusFor(["basic-blue-7"], leaveOn);
+  assert.ok(dye.some((s) => s.bannedLater.some((a) => a.authority === "ca")));
+  assert.ok(dye.some((s) => s.review.some((a) => a.authority === "canada")));
+});

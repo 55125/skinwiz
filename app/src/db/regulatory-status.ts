@@ -591,6 +591,22 @@ export const REGULATED_SUBSTANCES: RegulatedSubstance[] = [
     checked: CHECKED,
   },
   {
+    // Hotlist change of November 2026: the old exception for Symphytum
+    // officinale was removed, so every comfrey derivative is now prohibited.
+    id: "comfrey",
+    name: "Comfrey (Symphytum) extracts",
+    match: /^(symphytum-[a-z0-9-]+|comfrey(-[a-z0-9-]+)?)$/,
+    actions: [canadaBan("comfrey (all Symphytum species, including Symphytum officinale since November 2026, for pyrrolizidine alkaloids that harm the liver)")],
+    checked: "2026-12-01",
+  },
+  {
+    id: "brucine",
+    name: "Brucine and its salts",
+    match: /^(brucine|brucine-sulfate)$/,
+    actions: [canadaBan("brucine and its salts (a prohibition since November 2026, for acute toxicity)")],
+    checked: "2026-12-01",
+  },
+  {
     id: "ca-2027-dyes",
     name: "Basic and disperse dyes on California's 2027 list (incl. methylene blue)",
     match: /^(basic-green-1|basic-blue-7|basic-violet-4|basic-blue-3|basic-blue-9|methylene-blue|disperse-blue-1|disperse-blue-3|malachite-green)$/,
@@ -707,6 +723,22 @@ export const REGULATED_SUBSTANCES: RegulatedSubstance[] = [
     match: /^(retinal|retinaldehyde)$/,
     actions: [{ authority: "canada", kind: "limit", scope: "Cosmetics", summary: "Health Canada added retinal to its restricted list in February 2025, with low concentration limits.", ...CANADA }],
     checked: CHECKED,
+  },
+  {
+    id: "phmb",
+    name: "Polyaminopropyl biguanide (PHMB)",
+    match: /^(polyaminopropyl-biguanide|polyhexanide|polyhexamethylene-biguanide(-hcl|-hydrochloride)?)$/,
+    actions: [{ authority: "canada", kind: "limit", scope: "Cosmetics", summary: "Health Canada added PHMB to its restricted list in November 2026: not allowed in sprays or aerosols, and at most 0.2% in other cosmetics.", ...CANADA }],
+    checked: "2026-12-01",
+  },
+  {
+    // Also on California's 2027 dye ban (ca-2027-dyes); this entry carries
+    // Canada's limits, which name only these two dyes.
+    id: "basic-blue-7-violet-4",
+    name: "Basic Blue 7 and Basic Violet 4",
+    match: /^(basic-blue-7|basic-violet-4|ci-42595|ci-42600)$/,
+    actions: [{ authority: "canada", kind: "limit", scope: "Cosmetics", summary: "Health Canada restricted Basic Blue 7 and Basic Violet 4 in November 2026: not allowed in leave-on hair products, and limited to 0.4% in hair dye and 0.2% in rinse-off hair care.", ...CANADA }],
+    checked: "2026-12-01",
   },
   {
     id: "genistein-daidzein",

@@ -6,6 +6,7 @@ Ask each bulk source what it has now and add what the catalog doesn't.
     python3 sync_sources.py --apply         # also append the new rows
     python3 sync_sources.py --sources obf,brands
     python3 sync_sources.py --apply --sources brands --brands cosrx,skinfix
+    python3 sync_sources.py --sources brands --brands cosrx --slow   # 429s: one request / 15 s
 
 Part of the weekly search-gap check. Each builder runs from a throwaway folder
 (they all write to a relative output/), and only rows with an id no catalog has
@@ -14,6 +15,11 @@ removing a row stays a separate, deliberate rebuild. "gone" in the report
 counts ids the source no longer returns. For openFDA most of those are still in
 the NDC directory: openFDA's label record just lost its link to the NDC (see
 output/openfda_gone_2026-11-08.csv), so the report says how many.
+
+Brands whose own terms of use forbid scraping (marked in
+build_brand_direct_catalog.BRANDS, checked 2026-12-02) are skipped and
+reported; their existing rows stay. `--slow` spaces requests 15 s apart and
+waits out 429s (Retry-After, else a long backoff) for stores that rate-limit.
 
 Brand crawls skip pages the catalog already has (a full crawl is ~800 pages and
 as many photo downloads). A new product's photo follows the project's order:
@@ -139,6 +145,10 @@ def open_source_image(product_id: str, get) -> str:
         return ""
 
 
+# Yielded instead of rows for a brand whose terms of use forbid scraping.
+TERMS_FORBID = "terms_forbid"
+
+
 def crawl_new_brand_pages(stage: str, only: list[str] | None = None):
     """Runs build_brand_direct_catalog.py for pages the catalog doesn't have,
     one brand at a time (it only writes its CSV at the end, so a stopped run
@@ -154,8 +164,14 @@ def crawl_new_brand_pages(stage: str, only: list[str] | None = None):
     if unknown:
         raise SystemExit(f"Unknown brand(s): {', '.join(sorted(unknown))}. Known: {', '.join(all_brands)}")
 
+    if "--slow" in sys.argv:
+        brands.set_slow_mode()
+
     for key, brand in all_brands.items():
         if only and key not in only:
+            continue
+        if brands.terms_forbid_scraping(brand):
+            yield brand["brand_name"], TERMS_FORBID
             continue
         known_urls = {r["source_url"] for name in ALL_CATALOGS for r in read_rows(catalog_path(name)) if r.get("source_url")}
 
@@ -237,6 +253,9 @@ def main() -> None:
             if source == "brands":
                 try:
                     for name, fresh in crawl_new_brand_pages(stage, only_brands):
+                        if fresh == TERMS_FORBID:
+                            print(f"  {name}: skipped, its terms of use forbid scraping (cosmetic_brand_shortlist.md)", flush=True)
+                            continue
                         if fresh is None:
                             print(f"  {name}: FAILED, the store listed no products (rate-limited?)", flush=True)
                             failed.append(f"brands:{name}")

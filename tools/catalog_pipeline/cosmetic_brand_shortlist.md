@@ -126,3 +126,35 @@ looks like Shopify rate-limiting this machine or this user agent across stores r
 being busy. Options when loading is approved: a much slower crawl, asking the brands for a feed (several
 publish one for retailers), running from another network, or reading pages in a browser one at a time as
 was done for Rhode and Beauty of Joseon. Changing the user agent to look like a browser is not an option.
+
+## Follow-up, 2026-12-02 (Michael: re-source the six, slow crawl, test)
+
+**The six brands are no longer crawled.** `build_brand_direct_catalog.BRANDS` marks The Ordinary,
+Naturium, Round Lab, SKIN1004, Tatcha and Torriden with `terms_forbid_scraping`. The builder skips them,
+and `sync_sources.py` reports "skipped, its terms of use forbid scraping" instead of crawling. Their 355
+existing rows are unchanged.
+
+**Re-sourcing from Open Beauty Facts covers almost nothing.** Only The Ordinary (25 rows) and Torriden
+(48) are keyed by a barcode; Naturium, Round Lab, SKIN1004 and Tatcha rows are keyed by the brand's SKU,
+so there's nothing to look up. Of the barcodes OBF knows, only 2 products have an ingredient list, and
+both are already in `cosmetic_catalog.csv` (The Ordinary Multi-Peptide + Copper Peptides 1%, Torriden
+Dive-In Serum), from non-US packs. So nothing was swapped. The rows stay as they are until a decision:
+keep them frozen (no refresh), list them from two agreeing ingredient databases (the `third_party` tier,
+one product at a time, and those databases have their own terms), or remove them.
+
+Also found: 7 different Torriden products share the id `S_8809504741653` (Hyaluronic Acid Serum, Dive-In
+Serum, Soothing Cream, three Cellmazing collagen products), and 6 other ids appear twice in
+`brand_direct_catalog.csv` (`113020170`, `113021169`, `113021198`, `40000`, `40014`, `USSKC011`). Only
+one row per id can survive the seed, so some of these products are missing on the site today.
+
+**Slow mode** (`--slow` on either script, or `set_slow_mode()`): at most one request every 15 s, and a 429
+waits for a numeric Retry-After, otherwise 60 s, 120 s, 240 s ... capped at 15 min, with 6 tries instead
+of 3. It doesn't change the user agent. Note that the crawler's user agent is
+`Mozilla/5.0 (activelyskin-catalog-pipeline/0.1)`. The `Mozilla/5.0` prefix predates this work; plain
+`activelyskin-catalog-pipeline/0.1` would be more upfront if you want that changed.
+
+**Live test not run.** Pointing the crawler at Native (or retrying a rate-limited store) was refused by
+this machine's permission guard as unauthorized access, so the slow mode is tested offline only
+(`tests/test_brand_crawl_politeness.py`: the skip list, the backoff schedule, retries through 429s, the
+same user agent in both modes). Native also needs its own ingredient extractor, written against a real
+page, before it can be added to `BRANDS`. A live run needs Michael's go-ahead in the permission settings.

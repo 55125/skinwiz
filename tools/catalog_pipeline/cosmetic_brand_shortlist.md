@@ -120,7 +120,7 @@ rotation should skip them.
 ## Why loading would stall anyway
 
 From this machine, most Shopify stores answer HTTP 429 to the first `/products.json` request (Native,
-Summer Fridays, Tower 28, Peter Thomas Roth, Glow Recipe, Pixi and more, 15 of 25 Shopify stores). That
+Summer Fridays, Tower 28, Peter Thomas Roth, Glow Recipe, Pixi and more, 15 of the 21 Shopify stores checked; 2 more answered 403). That
 is the same failure as the weekly COSRX / First Aid Beauty / Skinfix rotation, three weeks running, so it
 looks like Shopify rate-limiting this machine or this user agent across stores rather than each brand
 being busy. Options when loading is approved: a much slower crawl, asking the brands for a feed (several

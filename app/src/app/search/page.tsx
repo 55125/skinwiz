@@ -21,7 +21,7 @@ import { parseFreeParam } from "@/lib/avoid-shared";
 import { AvoidSwitch } from "@/components/avoid-switch";
 import { SearchHints } from "@/components/search-hints";
 import { AllergenSearchHint } from "@/components/allergen-search-hint";
-import { allergensInQuery } from "@/lib/allergen-search";
+import { allergensInQuery, isPastedIngredientList } from "@/lib/allergen-search";
 import { parseSearch } from "@/lib/search-terms";
 import { SearchBeacon } from "@/components/analytics-beacon";
 import { canViewRxPage } from "@/lib/clinicians";
@@ -78,6 +78,9 @@ export default async function SearchPage({
     ? searchProducts(keyword, { ...searchFilters, shelf: "discontinued" }, SECTION_LIMIT)
     : [];
   const productTotal = shelfCounts.main + shelfCounts.import + shelfCounts.discontinued;
+  // An ingredient list pasted into search finds nothing (every word has to
+  // match one product); the checker reads it and finds similar formulas.
+  if (keyword && productTotal === 0 && isPastedIngredientList(keyword)) redirect(`/check?list=${encodeURIComponent(keyword)}`);
   const originCounts = keyword ? searchOriginCounts(keyword, searchFilters) : new Map();
   const hints = keyword ? parseSearch(keyword).hints : [];
   // Patch-test results searched as if they were products: point to the

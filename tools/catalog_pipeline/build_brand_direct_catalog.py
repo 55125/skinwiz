@@ -215,6 +215,7 @@ BRANDS = {
         "shop_domain": "www.nativecos.com",
         "parser": "native",
         "skip_bundles": True,
+        "keep_without_actives": True,
     },
     "skinfix": {
         "brand_name": "Skinfix",
@@ -553,6 +554,11 @@ def fetch_hub_crawl_urls(hub_urls: list[str], domain: str) -> list[str]:
 # from "parser worked, catalog rule dropped it" (most cosmetics: deodorant,
 # lip balm, makeup carry none of the skincare actives tracked here).
 no_active_skips = 0
+# Set per brand from its "keep_without_actives" flag (cosmetic brands): such a
+# product still lists for its full ingredient list and the avoid list, the
+# same call Michael made for browser-captured rows (PR #100), filed under Dry
+# Skin & Eczema like those.
+keep_without_actives = False
 
 
 def _finish_shopify_product(raw_ingredients_html: str, url: str, product_json: dict) -> dict | None:
@@ -598,7 +604,7 @@ def _finish_shopify_product(raw_ingredients_html: str, url: str, product_json: d
         return None
 
     active_ids = matched_active_ids(text)
-    if not active_ids:
+    if not active_ids and not keep_without_actives:
         global no_active_skips
         no_active_skips += 1
         return None
@@ -622,7 +628,7 @@ def _finish_shopify_product(raw_ingredients_html: str, url: str, product_json: d
 
     return {
         "product_ndc": sku,
-        "niche": pick_niche(active_ids),
+        "niche": pick_niche(active_ids) if active_ids else "skin-protectant",
         "brand_name": title.strip() or "(unnamed product)",
         "manufacturer_name": product_json.get("vendor", ""),
         "active_ingredient_text": text,
@@ -1360,6 +1366,8 @@ def main() -> None:
                 print(f"  {len(kept)} after dropping bundles/gifts/duplicate promo listings", file=sys.stderr)
                 products_json = kept
 
+            global keep_without_actives
+            keep_without_actives = bool(brand.get("keep_without_actives"))
             skips_before = no_active_skips
             pause = brand.get("sleep", SLEEP)
             for i, product_json in enumerate(products_json, 1):

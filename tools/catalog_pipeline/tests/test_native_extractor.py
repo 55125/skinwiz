@@ -27,6 +27,19 @@ class NativeExtractor(unittest.TestCase):
         self.assertIsNone(b.extract_product_native(html, "u", PRODUCT))
         self.assertEqual(b.no_active_skips, before + 1)
 
+    def test_a_keep_without_actives_brand_lists_a_plain_deodorant(self):
+        html = "<p>Ingredients:</p><p>Caprylic/Capric Triglyceride, Stearyl Behenate, Magnesium Oxide, Tapioca Starch, Fragrance</p>"
+        b.keep_without_actives = True
+        try:
+            row = b.extract_product_native(html, "u", PRODUCT)
+        finally:
+            b.keep_without_actives = False
+        self.assertEqual(row["active_ingredients_structured"], "")
+        self.assertEqual(row["niche"], "skin-protectant")
+
+    def test_only_native_is_marked_keep_without_actives(self):
+        self.assertEqual([k for k, v in b.BRANDS.items() if v.get("keep_without_actives")], ["native"])
+
 
 if __name__ == "__main__":
     unittest.main()

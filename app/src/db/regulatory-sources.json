@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-01",
+  "checked": "2026-12-02",
   "pages": {
     "https://eur-lex.europa.eu/eli/reg/2019/831/oj": {
       "hash": "1d21c6e8ed0bdae6",
@@ -54,7 +54,7 @@
       "chars": 11187
     },
     "https://www.federalregister.gov/d/2016-21337": {
-      "hash": "402f55bf483e374e",
+      "hash": "bd929753e702f86c",
       "chars": 175784
     },
     "https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-products-specific-topics/endocrine-disruptors_en": {
@@ -73,9 +73,13 @@
       "hash": "1f6880e7707a4399",
       "chars": 23211
     },
+    "https://www.fda.gov/drugs/drug-safety-communications/fda-works-protect-consumers-potentially-harmful-otc-skin-lightening-products": {
+      "hash": "030b2afc8ce7ed0b",
+      "chars": 6507
+    },
     "https://www.fda.gov/cosmetics/cosmetics-laws-regulations/prohibited-restricted-ingredients-cosmetics": {
-      "hash": "64109da25acd2589",
-      "chars": 11173
+      "hash": "95d564d4564a66b9",
+      "chars": 11455
     },
     "https://www.nysenate.gov/legislation/laws/ENV/37-0117": {
       "hash": "bf84a40acd8df84a",
@@ -126,7 +130,7 @@
       "chars": 2665
     },
     "https://www.federalregister.gov/d/2019-03019": {
-      "hash": "7800b228872885ff",
+      "hash": "b4f0cfc59fa3b61f",
       "chars": 512109
     },
     "https://www.oregon.gov/oha/ph/healthyenvironments/healthyneighborhoods/toxicsubstances/pages/index.aspx": {

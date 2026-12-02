@@ -55,7 +55,7 @@ Green means robots.txt allows it, the terms say nothing against it, and (where c
 | Summer Fridays | summerfridays.com | Lip (Lip Butter Balm), eye (Jet Lag patches), masks | Clean; robots.txt blocks ClaudeBot/anthropic-ai/GPTBot by name | Yes (Jet Lag Eye Patches) | Shopify |
 | Kosas | kosas.com | Lip, skin care, makeup | Clean | Yes (Plump + Juicy serum) | Shopify (products.json answered) |
 | Tower 28 | tower28beauty.com | Lip, makeup, SOS spray | Clean | Not yet confirmed | Shopify |
-| eos | eos.com | Lip, body, shave | Clean | Not yet confirmed | Custom |
+| eos | evolutionofsmooth.com (the shortlist first checked eos.com, a different company) | Lip, body, shave | No scraping clause; personal-use and no-reuse clause on site materials | Yes ("Full Ingredient List" accordion) | Shopify |
 | Peter Thomas Roth | peterthomasroth.com | Eye (patches, eye creams), masks | Clean | Yes (Un-Wrinkle Eye) | Shopify |
 | Patchology | patchology.com | Eye gels, masks | Clean | Not yet confirmed. It answers 403 to our crawler (a browser gets through), so it would need permission or a slow browser read | Shopify |
 | Drunk Elephant | drunkelephant.com | Eye, serums, masks | Clean | Not yet confirmed | Salesforce (custom) |
@@ -176,7 +176,8 @@ No site showed a captcha, challenge or block.
 | Patchology | 10 | 7 | On Ice eye gels: list cut off on the page |
 | Lume | 8 | 5 | 3 Sweat Control products are antiperspirants (OTC drugs), left out |
 | Drunk Elephant | 11 | 10 | Photos on the page were banners, so these rows have no photo yet |
-| Skipped | | | Summer Fridays (robots.txt blocks ClaudeBot and anthropic-ai by name), Biossance (robots.txt disallows `mozilla/5`, i.e. browsers), Schmidt's (store answers 402 "Store unavailable"), eos (the shortlist checked eos.com, which is a different company; eos lip balm is evolutionofsmooth.com, terms not checked) |
+| Skipped | | | Summer Fridays (robots.txt blocks ClaudeBot and anthropic-ai by name), Biossance (robots.txt disallows `mozilla/5`, i.e. browsers), Schmidt's (store answers 402 "Store unavailable") |
+| eos (evolutionofsmooth.com, second pass) | 15 | 4 | robots.txt allows product pages; terms have no scraping clause but limit site materials to personal use and bar reuse on other sites, so no photos were taken. 10 lip balms and lip shines have no catalog active; one 2-pack has no full list on its page. Prices in `browser_capture/2026-12-02-eos.csv` |
 
 The captured rows are in `browser_capture/2026-12-02.csv` (69 products, with price). They load through
 `build_brand_direct_catalog.py`: `--from-capture` merges them into `output/brand_direct_catalog.csv`

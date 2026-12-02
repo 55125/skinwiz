@@ -8,6 +8,7 @@ import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/brand";
 import { AnalyticsBeacon } from "@/components/analytics-beacon";
 import { ServiceWorker } from "@/components/service-worker";
 import { MetaConsent } from "@/components/meta-consent";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -52,11 +53,17 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // suppressHydrationWarning: the theme script below may add data-theme to
+    // <html> before React hydrates.
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <head>
+        {/* Applies a saved Light/Dark choice before first paint, so there's no
+            flash of the other theme (lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* Impact affiliate network domain verification -- literal tag as
             given (note: Impact's snippet uses value=, not the standard
             content= attribute; Next's metadata API would normalize that

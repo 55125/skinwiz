@@ -1,0 +1,128 @@
+# Cosmetic brand shortlist (2026-12-02)
+
+Which brands to crawl next so the new Products menu (#96) isn't thin, thinnest product types first,
+with each brand's robots.txt **and** written terms of use checked. Nothing here has been loaded: no
+crawler entries, no rows, no photos. Loading a brand stays a separate, approved step.
+
+## How thin each type is
+
+Cosmetics per product type, from `lib/product-types.ts` on a fresh local seed of main (2026-12-02;
+3,540 cosmetics, 16,436 OTC drugs):
+
+| Type | Cosmetics | OTC drugs | Note |
+|---|---|---|---|
+| Oral care | 7 | 1,359 | Drug category (fluoride, antigingivitis); cosmetic toothpaste is out of scope for now |
+| Medicated treatments | 15 | 2,226 | Drug by definition |
+| Deodorant | **59** | 1,374 | Aluminum-free deodorants are cosmetics; thinnest real gap |
+| Lip | **81** | 565 | Most lip rows are SPF balms (drugs) |
+| Eye | **82** | 3 | Almost all cosmetic |
+| Toners & essences | **116** | 80 | |
+| Sunscreen | 132 | 7,148 | A US sunscreen is a drug; these are OBF imports or mislabeled, not a gap to fill |
+| Makeup | 153 | 1,978 | Tinted SPF products are the drugs; not a priority |
+| Masks | 162 | 39 | |
+| Cleansers | 260 | 346 | |
+| Body & hands | 266 | 240 | |
+| Serums & treatments | 270 | 113 | |
+| Moisturizers | 523 | 761 | |
+| Hair & scalp | 888 | 107 | |
+| Other | 526 | 97 | Classifier misses, not a type |
+
+So the order to fill is deodorant, lip, eye, toners, then masks.
+
+## How terms were checked
+
+For each brand's US site:
+1. **robots.txt**: product pages and `/products.json` allowed for our crawler's user agent
+   (`activelyskin-catalog-pipeline/0.1`). Also noted: named blocks on AI crawlers (ClaudeBot, GPTBot).
+   They don't apply to our crawler, but they show what the brand wants.
+2. **Terms of use / terms of service**: read the whole page, looking for clauses on scraping,
+   crawling, spiders, robots, data mining or automated tools. A brand is **red** when its terms forbid
+   it, even when robots.txt allows it. The common Shopify template line "to spam, phish, pharm, pretext,
+   spider, crawl, or scrape" counts as forbidding it.
+3. **A published full ingredient list**, spot-checked on one product page in a browser. Nothing was
+   saved.
+
+Green means robots.txt allows it, the terms say nothing against it, and (where checked) the page prints a full list.
+
+## Shortlist (green)
+
+| Brand | Site | Fills | Terms | Full INCI on page | Platform |
+|---|---|---|---|---|---|
+| Native | nativecos.com | Deodorant (also body wash) | Clean (Shopify ToS without the scraping line) | Yes (Deodorant Stick) | Shopify |
+| Schmidt's | schmidts.com | Deodorant | Clean (Unilever US terms; only bars scripted voting) | Not found in page text; may be an image or tab, check before loading | Custom (no products.json) |
+| Lume | lumedeodorant.com | Deodorant, body | Clean | Not yet confirmed | Shopify |
+| Glossier | glossier.com | Lip (Balm Dotcom), toners, skin care | Clean | Yes (Balm Dotcom) | Shopify (products.json answered) |
+| Summer Fridays | summerfridays.com | Lip (Lip Butter Balm), eye (Jet Lag patches), masks | Clean; robots.txt blocks ClaudeBot/anthropic-ai/GPTBot by name | Yes (Jet Lag Eye Patches) | Shopify |
+| Kosas | kosas.com | Lip, skin care, makeup | Clean | Yes (Plump + Juicy serum) | Shopify (products.json answered) |
+| Tower 28 | tower28beauty.com | Lip, makeup, SOS spray | Clean | Not yet confirmed | Shopify |
+| eos | eos.com | Lip, body, shave | Clean | Not yet confirmed | Custom |
+| Peter Thomas Roth | peterthomasroth.com | Eye (patches, eye creams), masks | Clean | Yes (Un-Wrinkle Eye) | Shopify |
+| Patchology | patchology.com | Eye gels, masks | Clean | Not yet confirmed. It answers 403 to our crawler (a browser gets through), so it would need permission or a slow browser read | Shopify |
+| Drunk Elephant | drunkelephant.com | Eye, serums, masks | Clean | Not yet confirmed | Salesforce (custom) |
+| Biossance | biossance.com | Serums, cleansers, lip | Clean | Not yet confirmed | Custom |
+
+**Toners have no green candidate yet.** Every toner-led brand checked is red or amber (below). Next
+candidates to check: Glossier (Solution), Dear Klairs (its site answered 500 all day), Paula's Choice
+(skipped before because it renders client-side), Neutrogena and Olay toners (already in the catalog
+partly through openFDA/OBF).
+
+## Amber
+
+| Brand | Why |
+|---|---|
+| Pixi (pixibeauty.com) | Terms don't forbid crawling, but make anyone using robots or crawlers liable for an "unreasonable burden or load". A slow crawl is probably fine; this is a legal call |
+| Megababe (megababe.com) | Site failed TLS all day, so nothing could be checked |
+
+## Red: terms forbid scraping (don't crawl without written permission)
+
+| Brand | Type it would have filled | Clause |
+|---|---|---|
+| Hume Supernatural | Deodorant | "use any data mining, bots, spiders, automated tools..." |
+| Salt & Stone | Deodorant | Shopify template "spider, crawl, or scrape" |
+| Burt's Bees (Clorox terms) | Lip | Spiders allowed for public search engines only |
+| Glow Recipe | Eye, toners, masks | Shopify template |
+| Thayers | Toners | "harvest or scrape any content... crawl or spider any page" |
+| Mario Badescu | Toners, masks | Forbids collecting "product listings or descriptions" and robots |
+| Byoma | Toners, cleansers | Shopify template |
+| Freeman | Masks | Forbids collecting product listings and robots |
+| Herbivore | Masks, toners | Shopify template |
+| Versed | Masks, serums | "use software robots, spiders, crawlers..." |
+| KraveBeauty | Cleansers | Shopify template |
+| Necessaire | Body | Shopify template |
+| Tree Hut | Body | Shopify template |
+| Bubble | Cleansers | Shopify template (its separate T&C page doesn't have it) |
+
+Blocked outright (Cloudflare challenge or 403 to our crawler, terms unreadable): Kiehl's, Youth To The
+People. Skip them.
+
+## Brands we already crawl: terms on the same check
+
+The crawler (`build_brand_direct_catalog.py`) and the curated rows only ever checked robots.txt. On the
+same terms check:
+
+| Brand | Terms |
+|---|---|
+| The Ordinary | **Forbids** "software robots, spiders, crawlers" |
+| Naturium | **Forbids** "scrape, crawl, mine, or use automated tools to extract data" (its own agents.md documents `/products.json` for agents, so the two contradict each other) |
+| Round Lab | **Forbids** "scrape ... any portion of the Site" |
+| SKIN1004 | **Forbids** (Shopify template) |
+| Tatcha | **Forbids** collecting product listings and "robots, scrapers" |
+| Torriden | **Forbids** (Shopify template) |
+| COSRX, First Aid Beauty, Skinfix, Innisfree, Laneige, Rhode, Beauty of Joseon, Olay, Anua | Clean |
+| Medicube | Only bars automated account creation and comment scripts; clean for product pages |
+| Vanicream, L'Oréal Paris USA | Terms page not found at the usual paths; not yet checked |
+| CeraVe, Cetaphil, Aquaphor, Curél, ISDIN, Aveda | Not checked in this pass |
+
+That's a decision for Michael (and maybe the lawyer): keep, re-source (Open Beauty Facts or the third-party
+tier) or remove the rows from the six brands whose terms forbid scraping, and whether the weekly brand
+rotation should skip them.
+
+## Why loading would stall anyway
+
+From this machine, most Shopify stores answer HTTP 429 to the first `/products.json` request (Native,
+Summer Fridays, Tower 28, Peter Thomas Roth, Glow Recipe, Pixi and more, 15 of 25 Shopify stores). That
+is the same failure as the weekly COSRX / First Aid Beauty / Skinfix rotation, three weeks running, so it
+looks like Shopify rate-limiting this machine or this user agent across stores rather than each brand
+being busy. Options when loading is approved: a much slower crawl, asking the brands for a feed (several
+publish one for retailers), running from another network, or reading pages in a browser one at a time as
+was done for Rhode and Beauty of Joseon. Changing the user agent to look like a browser is not an option.

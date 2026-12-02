@@ -31,7 +31,7 @@ import { dataSourceBadge } from "@/lib/data-source";
 import { KindBadge } from "@/components/kind-badge";
 import { brandSlug, getBrand } from "@/lib/catalog-index";
 import { rxLinkForActives } from "@/lib/rx-crosslinks";
-import { classifyProductType, getProductType, regulatoryKind } from "@/lib/product-types";
+import { classifyProductType, DRY_SKIN_TYPES, getProductType, regulatoryKind } from "@/lib/product-types";
 import { checkShownFor, FREE_FROM_CHECKS, ingredientFailsCheck, shownFreeFromFlags } from "@/db/ingredient-flags";
 import { findSafeSwaps, findSimilarProductsCached } from "@/lib/similar";
 import { findDupesCached } from "@/lib/dupes";
@@ -115,9 +115,6 @@ function HowWeCheck() {
   );
 }
 
-
-// Product types a Dry Skin & Eczema listing fits even with no tracked active.
-const DRY_SKIN_TYPES = new Set<string>(["moisturizers", "body-care", "lip-care", "eye-care"]);
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const product = getProduct(decodeURIComponent(id));

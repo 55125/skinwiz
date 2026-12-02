@@ -66,3 +66,15 @@ test("duplicates: same name and maker; keep the one with a picture and an ingred
   ]);
   assert.equal(kept.id, "b");
 });
+
+test("eczema keeps a plain moisturizer or lip balm with no tracked active, not makeup or a deodorant", () => {
+  assert.equal(excludedFromConcern(p({ brandName: "Daily Moisture Lotion", activeIds: [] })), false);
+  assert.equal(excludedFromConcern(p({ brandName: "Strawberry Sorbet Lip Balm", activeIds: [] })), false);
+  assert.equal(excludedFromConcern(p({ brandName: "Deodorant Stick", activeIds: [] })), true);
+  assert.equal(excludedFromConcern(p({ brandName: "Fever Eau de Parfum", activeIds: [] })), true);
+});
+
+test("eczema ranks a no-active moisturizer after products with an active", () => {
+  assert.equal(concernTier(p({ brandName: "Daily Moisture Lotion", activeIds: [] })), 1);
+  assert.equal(concernTier(p({})), 0);
+});

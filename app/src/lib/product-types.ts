@@ -93,6 +93,12 @@ const RULES: Rule[] = [
   { type: "moisturizers", form: /CREAM|LOTION|OINTMENT|EMULSION|BALM|SALVE/ },
 ];
 
+// Product types a Dry Skin & Eczema listing fits even with no tracked active
+// (a plain moisturizer, a lip balm). A cosmetic with no tracked active of any
+// other type (makeup, perfume, a deodorant) has its page but stays off that
+// concern's listing (listing-rules.ts) and leads with its type instead.
+export const DRY_SKIN_TYPES: ReadonlySet<string> = new Set(["moisturizers", "body-care", "lip-care", "eye-care"]);
+
 export function classifyProductType(p: { brandName: string; dosageForm: string | null; concernIds: string[] }): ProductTypeId {
   const form = (p.dosageForm ?? "").toUpperCase();
   for (const r of RULES) {

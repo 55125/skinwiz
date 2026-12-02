@@ -315,3 +315,17 @@ gained a structured list (414 rows); the other 457 already had a usable list fro
 | OBF cosmetics | 3,376 | 34 | 1,024 more skipped by the US/Canada barcode filter; 138 gone. Several new ones are shampoos, conditioners and denture adhesives that the active matcher filed under skin niches |
 | OBF hair care | 476 | 5 | 37 more skipped by the barcode filter; 10 gone |
 | Brands: COSRX, First Aid Beauty, Skinfix | | | Failed: all three stores answered HTTP 429 to `/products.json` on every try (third week running for COSRX and First Aid Beauty, second for Skinfix). The two Skinfix products from 2026-11-22 are still not added |
+
+Applied 2026-12-02 (Michael): `sync_sources.py --apply --sources openfda,hair-care`. The pulls had grown
+since Monday's report: openFDA returned 12,224 with **67 new** (was 50; 283 gone, 50 of them still in
+the NDC directory), hair care 477 with **6 new** (was 5; 38 more skipped by the US/Canada barcode
+filter). New openFDA rows by niche: 28 sunscreen, 15 antiperspirant, 12 antifungal, 5 skin protectant,
+4 acne, 2 oral care, 1 antidandruff. Hair care: Pantene Pro-V Daily Moisture Renewal Shampoo, two Herbal
+Essences shampoos, Tio Nacho shampoo, Pêche & STEM The Stem Oil, Reuzel Fiber Pomade. OBF cosmetics
+(34 new on Monday) are not applied.
+
+DailyMed passes for the 67: their 67 labels were fetched into a separate cache and
+`fetch_dailymed_inactive.py` and `fetch_dailymed_media.py` ran on it. Only rows for the new labels were
+appended; every existing row is unchanged. Photos: one chosen for all 67 labels (production's hourly
+image sync downloads them after deploy). Inactive lists: 3 products gained a structured list; the other
+64 already had a usable list from their openFDA label. A full local seed lists all 73 new products.

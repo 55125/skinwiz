@@ -1,5 +1,5 @@
 // Patient-education records for the allergens on the extended trays the
-// patch-test reader offers (ACDS core 2017 and 2020, NAC-80 and the
+// patch-test reader offers (MDCS Custom, ACDS core 2020, NAC-80 and the
 // core series) beyond the T.R.U.E. Test, which allergen-education.ts
 // covers. Same shape and rules: drafts, unreviewed until a dermatologist
 // reads them; CAS numbers checked against PubChem on 2026-11-24 (the two

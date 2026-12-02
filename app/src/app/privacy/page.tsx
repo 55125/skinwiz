@@ -209,6 +209,11 @@ export default function PrivacyPage() {
             <td>1 year</td>
           </tr>
           <tr>
+            <td>sw_patchtest</td>
+            <td>Clinic tools settings only: which patch-test panel you use, where its trays sit on the back, and whether the reader shows the back or a list. Never grades or patient details</td>
+            <td>1 year</td>
+          </tr>
+          <tr>
             <td>_fbc</td>
             <td>Only if Meta&apos;s pixel loaded: the code from the ad you clicked, so Meta can match your visit to it</td>
             <td>90 days</td>
@@ -232,8 +237,9 @@ export default function PrivacyPage() {
         deletes the ad-click code and Meta&apos;s cookies from this site.
       </p>
       <p>
-        The clinic tools also use your browser&apos;s own storage: the patch-test reader keeps your tray layout and the
-        reading in progress on that device. That information is never sent to us.
+        The clinic tools also use your browser&apos;s own storage: the patch-test reader keeps the reading in progress
+        in that browser tab only. That information is never sent to us. Your panel and tray settings are in the
+        sw_patchtest cookie above; we don&apos;t read or store them on our servers.
       </p>
 
       <h3 id="email">Email</h3>

@@ -146,11 +146,12 @@ test("ACDS 2020 tray order: 90 allergens, 9 panels of 10, numbered 1-90, every i
   assert.match(items[89].name, /chlorocresol/);
 });
 
-test("80-allergen trays: ACDS 2017 and NAC-80 are 8 panels of 10, numbered 1-80, every id resolves", async () => {
+test("80-allergen trays: MDCS Custom and NAC-80 are 8 panels of 10, numbered 1-80, every id resolves", async () => {
   const { PATCH_TEST_SERIES, getNotOnLabel } = await import("./patch-test-series");
   const { resolveAllergenId } = await import("./contact-allergens");
   const spot: Record<string, [number, RegExp][]> = {
-    "acds-2017": [[1, /Nickel/], [19, /Methyldibromo/], [47, /Lavender/], [66, /melamine/], [80, /Benzyl alcohol/]],
+    // MDCS Custom's order comes from its data file, so no fixed spot checks.
+    "mdcs-custom": [],
     "nac-80": [[1, /Amerchol/], [2, /persulfate/], [47, /Caine mix/], [53, /Nickel/], [69, /Lanolin alcohol/], [80, /Propylene glycol/]],
   };
   for (const [id, checks] of Object.entries(spot)) {
@@ -214,4 +215,13 @@ test("metals that come mostly from non-label sources say so", async () => {
   const { mainlyOffLabel } = await import("./patch-test-series");
   for (const id of ["nickel", "cobalt", "chromium", "gold"]) assert.ok(mainlyOffLabel(id), id);
   assert.equal(mainlyOffLabel("formaldehyde"), undefined);
+});
+
+test("MDCS Custom comes from its data file in file order, and the ACDS 2017 tray is gone", async () => {
+  const { PATCH_TEST_SERIES, seriesItems } = await import("./patch-test-series");
+  const file = (await import("./mdcs-custom-panel.json")).default as { items: { name: string }[] };
+  const s = PATCH_TEST_SERIES.find((x) => x.id === "mdcs-custom")!;
+  assert.equal(PATCH_TEST_SERIES[0].id, "mdcs-custom");
+  assert.deepEqual(seriesItems(s).map((i) => i.name), file.items.map((i) => i.name));
+  assert.equal(PATCH_TEST_SERIES.some((x) => x.id === "acds-2017"), false);
 });

@@ -206,6 +206,16 @@ BRANDS = {
         "shop_domain": "www.firstaidbeauty.com",
         "parser": "first_aid_beauty",
     },
+    # Green on the 2026-12-02 terms check (cosmetic_brand_shortlist.md): no
+    # scraping/crawling clause, robots.txt allows /products/. Crawl it only
+    # with --slow (one request every 15 s).
+    "native": {
+        "brand_name": "Native",
+        "discovery": "shopify",
+        "shop_domain": "www.nativecos.com",
+        "parser": "native",
+        "skip_bundles": True,
+    },
     "skinfix": {
         "brand_name": "Skinfix",
         "discovery": "shopify",
@@ -538,6 +548,13 @@ def fetch_hub_crawl_urls(hub_urls: list[str], domain: str) -> list[str]:
     return sorted(urls)
 
 
+# Pages whose ingredient list was read but holds no tracked active, so the
+# product was left out -- counted so a crawl can tell "parser found nothing"
+# from "parser worked, catalog rule dropped it" (most cosmetics: deodorant,
+# lip balm, makeup carry none of the skincare actives tracked here).
+no_active_skips = 0
+
+
 def _finish_shopify_product(raw_ingredients_html: str, url: str, product_json: dict) -> dict | None:
     """Shared tail end of every Shopify extractor once it has isolated the
     raw ingredients HTML fragment -- strip tags/entities, apply the same
@@ -582,6 +599,8 @@ def _finish_shopify_product(raw_ingredients_html: str, url: str, product_json: d
 
     active_ids = matched_active_ids(text)
     if not active_ids:
+        global no_active_skips
+        no_active_skips += 1
         return None
 
     variants = product_json.get("variants") or []
@@ -786,6 +805,30 @@ def extract_product_laneige(html: str, url: str, product_json: dict) -> dict | N
     except json.JSONDecodeError:
         return None
     return _finish_shopify_product(decoded, url, product_json)
+
+
+def extract_product_native(html: str, url: str, product_json: dict) -> dict | None:
+    # Native's product description (body_html) carries the marketing copy;
+    # the full INCI sits under an "Ingredients" label in the page. Prefer an
+    # explicit "Full ingredients" label in body_html, then the first comma-
+    # heavy line after an "Ingredients" heading on the page itself -- read
+    # only up to the related-products rail so a neighbour's list can't be
+    # picked up.
+    raw = _labelled_list_from_html(product_json.get("body_html") or "")
+    if not raw:
+        page = re.split(r"(?i)you may also like|related products|complete the routine", html)[0]
+        page = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
+        text = re.sub(r"(?i)<\s*(?:br|/p|/div|/li|/h\d|/span|/button)\b[^>]*>", "\n", page)
+        text = html_module.unescape(re.sub(r"<[^>]+>", " ", text))
+        for label in re.finditer(r"(?im)^\s*(?:full\s+)?ingredients?\s*:?\s*$|\bingredients\s*:", text):
+            for line in text[label.end():].split("\n")[:6]:
+                line = re.sub(r"\s+", " ", line).strip()
+                if line.count(",") >= 4:
+                    raw = re.sub(r"\s+,", ",", line)
+                    break
+            if raw:
+                break
+    return _finish_shopify_product(raw, url, product_json) if raw else None
 
 
 def extract_product_curel_japan(html: str, url: str) -> dict | None:
@@ -1150,6 +1193,7 @@ SHOPIFY_EXTRACTORS = {
     "laneige": extract_product_laneige,
     "tatcha": extract_product_tatcha,
     "torriden": extract_product_torriden,
+    "native": extract_product_native,
 }
 
 
@@ -1198,6 +1242,7 @@ def main() -> None:
                 print(f"  {len(kept)} after dropping bundles/gifts/duplicate promo listings", file=sys.stderr)
                 products_json = kept
 
+            skips_before = no_active_skips
             pause = brand.get("sleep", SLEEP)
             for i, product_json in enumerate(products_json, 1):
                 handle = product_json.get("handle")
@@ -1222,6 +1267,8 @@ def main() -> None:
                 if i % 20 == 0:
                     print(f"  {i}/{len(products_json)} pages checked, {len(rows)} matched so far", file=sys.stderr)
                 time.sleep(pause)
+            if no_active_skips > skips_before:
+                print(f"  {no_active_skips - skips_before} pages had an ingredient list but no tracked active, so were left out", file=sys.stderr)
             continue
 
         extractor = EXTRACTORS[brand["parser"]]

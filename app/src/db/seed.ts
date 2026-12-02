@@ -430,8 +430,11 @@ function reseed() {
       // Curated rows were each reviewed by hand, so one with no tracked
       // active (a hydrocolloid patch, a plain lotion) still lists. Hair care
       // rows are there for their ingredient list (the avoid list), not an
-      // active, so they list without one too.
-      if (activeIds.length === 0 && csvPath !== CURATED_CSV && row.niche !== "hair-care") {
+      // active, so they list without one too. So do brand-direct rows: the
+      // crawler only writes rows with an active, and the browser-captured
+      // ones without (a plain lip balm, an aluminum-free deodorant) were
+      // read from the brand's own page for their ingredient list.
+      if (activeIds.length === 0 && csvPath !== CURATED_CSV && row.niche !== "hair-care" && row.source !== "brand_direct") {
         skippedNoActive++;
         continue;
       }

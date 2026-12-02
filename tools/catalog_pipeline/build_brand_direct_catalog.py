@@ -1184,6 +1184,89 @@ SHOPIFY_EXTRACTORS = {
 }
 
 
+# Browser-captured brands (2026-12-02). Product pages read one at a time, at
+# a person's pace, in a real browser, for brands whose robots.txt allows it
+# and whose terms of use don't forbid it (cosmetic_brand_shortlist.md). Each
+# file in browser_capture/ is one capture pass: product_id, brand, name, sku,
+# price_usd, ingredients, image_url, source_url, captured_on. The rows go
+# through the same guards and active-ingredient match as the crawled brands
+# below, and every full run folds them back in, so a re-crawl never drops them.
+CAPTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser_capture")
+
+
+def capture_rows(paths: list[str] | None = None) -> tuple[list[dict], list[str]]:
+    """Rows built from the browser-capture CSVs, plus a note for each one
+    skipped. Price is kept in the capture file only: this catalog has no
+    price column (live prices come from lib/prices/)."""
+    if paths is None:
+        paths = sorted(os.path.join(CAPTURE_DIR, f) for f in os.listdir(CAPTURE_DIR) if f.endswith(".csv")) if os.path.isdir(CAPTURE_DIR) else []
+    rows: list[dict] = []
+    skipped: list[str] = []
+    for path in paths:
+        with open(path, newline="") as f:
+            for cap in csv.DictReader(f):
+                text = re.sub(r"\s+", " ", cap.get("ingredients") or "").strip(" ,")
+                label = f"{cap.get('brand')} {cap.get('name')}"
+                if not text or len(text) > MAX_INGREDIENT_TEXT_LEN or "<" in text or _looks_like_multi_formula(text):
+                    skipped.append(f"{label}: ingredient text failed the length/markup/multi-formula guards")
+                    continue
+                # A captured product with no tracked active (a plain lip balm,
+                # an aluminum-free deodorant) still lists: it's there for its
+                # ingredient list and the avoid list, like a curated plain
+                # lotion. It files under Dry Skin & Eczema, as those do.
+                active_ids = matched_active_ids(text)
+                product_id = cap["product_id"]
+                image = ""
+                if cap.get("image_url"):
+                    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", product_id).strip("-").lower()[:80]
+                    existing = [n for n in os.listdir(IMAGE_DIR) if n.rsplit(".", 1)[0] == slug] if os.path.isdir(IMAGE_DIR) else []
+                    image = f"{IMAGE_URL_PREFIX}/{existing[0]}" if existing else download_image(cap["image_url"], product_id)
+                    if not existing:
+                        time.sleep(3)  # one photo at a time, unhurried
+                rows.append({
+                    "product_ndc": product_id,
+                    "niche": pick_niche(active_ids) if active_ids else "skin-protectant",
+                    "brand_name": cap["name"],
+                    "manufacturer_name": cap["brand"],
+                    "active_ingredient_text": text,
+                    "active_ingredients_structured": ";".join(active_ids),
+                    "source_url": cap["source_url"],
+                    "image_url": image,
+                })
+    return rows, skipped
+
+
+def merge_capture_into_csv(paths: list[str] | None = None, csv_path: str = "output/brand_direct_catalog.csv") -> None:
+    """--from-capture: fold the capture rows into the existing CSV without
+    re-crawling anything. A row with the same product id is replaced."""
+    new_rows, skipped = capture_rows(paths)
+    with open(csv_path, newline="") as f:
+        existing = list(csv.DictReader(f))
+    ids = {r["product_ndc"] for r in new_rows}
+    kept = [r for r in existing if r["product_ndc"] not in ids]
+    with open(csv_path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=BRAND_DIRECT_FIELDS)
+        writer.writeheader()
+        for row in kept:
+            writer.writerow({k: row.get(k, "") for k in BRAND_DIRECT_FIELDS})
+        for row in new_rows:
+            row["source"] = "brand_direct"
+            row["verified"] = "true"
+            writer.writerow({k: row.get(k, "") for k in BRAND_DIRECT_FIELDS})
+    print(f"{len(new_rows)} browser-captured products merged ({len(existing) - len(kept)} replaced), {len(skipped)} skipped")
+    for note in skipped:
+        print(f"  skipped {note}", file=sys.stderr)
+
+
+BRAND_DIRECT_FIELDS = [
+    "product_ndc", "niche", "brand_name", "manufacturer_name", "substance_name",
+    "active_ingredient_text", "active_ingredients_structured", "dosage_form", "route",
+    "marketing_category", "product_type", "finished", "listing_expiration_date",
+    "package_ndcs", "purpose_text", "indications_and_usage", "inactive_ingredient_text",
+    "spl_set_id", "effective_time", "source", "verified", "source_url", "image_url",
+]
+
+
 def main() -> None:
     # Silent-no-op-without-Pillow is deliberate (see the try/import at the
     # top) so a missing dependency never blocks a crawl -- but that silence
@@ -1194,6 +1277,10 @@ def main() -> None:
     # guard: still doesn't block the run, but it can't be missed in the log.
     if Image is None:
         print("WARNING: Pillow not installed -- images will NOT be resized (see requirements.txt). Run `pip install -r requirements.txt` in a venv first.", file=sys.stderr)
+
+    if "--from-capture" in sys.argv:
+        merge_capture_into_csv()
+        return
 
     if "--slow" in sys.argv:
         set_slow_mode()
@@ -1284,13 +1371,11 @@ def main() -> None:
                 print(f"  {i}/{len(urls)} pages checked, {len(rows)} matched so far", file=sys.stderr)
             time.sleep(SLEEP)
 
-    fieldnames = [
-        "product_ndc", "niche", "brand_name", "manufacturer_name", "substance_name",
-        "active_ingredient_text", "active_ingredients_structured", "dosage_form", "route",
-        "marketing_category", "product_type", "finished", "listing_expiration_date",
-        "package_ndcs", "purpose_text", "indications_and_usage", "inactive_ingredient_text",
-        "spl_set_id", "effective_time", "source", "verified", "source_url", "image_url",
-    ]
+    captured, skipped = capture_rows()
+    rows.extend(captured)
+    print(f"{len(captured)} browser-captured products added, {len(skipped)} skipped", file=sys.stderr)
+
+    fieldnames = BRAND_DIRECT_FIELDS
     before = len(rows)
     rows = dedupe_by_id(rows)
     if len(rows) < before:

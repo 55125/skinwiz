@@ -31,7 +31,7 @@ import { dataSourceBadge } from "@/lib/data-source";
 import { KindBadge } from "@/components/kind-badge";
 import { brandSlug, getBrand } from "@/lib/catalog-index";
 import { rxLinkForActives } from "@/lib/rx-crosslinks";
-import { regulatoryKind } from "@/lib/product-types";
+import { classifyProductType, getProductType, regulatoryKind } from "@/lib/product-types";
 import { checkShownFor, FREE_FROM_CHECKS, ingredientFailsCheck, shownFreeFromFlags } from "@/db/ingredient-flags";
 import { findSafeSwaps, findSimilarProductsCached } from "@/lib/similar";
 import { findDupesCached } from "@/lib/dupes";
@@ -115,6 +115,9 @@ function HowWeCheck() {
   );
 }
 
+
+// Product types a Dry Skin & Eczema listing fits even with no tracked active.
+const DRY_SKIN_TYPES = new Set<string>(["moisturizers", "body-care", "lip-care", "eye-care"]);
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const product = getProduct(decodeURIComponent(id));
@@ -174,6 +177,16 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     .filter((c, i, all) => c !== product.id && !c.startsWith("http") && all.indexOf(c) === i);
 
   const concern = getConcern(product.concernId);
+  // A cosmetic that lists no active we track (a plain lip balm, an
+  // aluminum-free deodorant) says so plainly. Those read from a brand page
+  // file under Dry Skin & Eczema by default; when that doesn't fit what the
+  // product is (a deodorant, a cleanser), its kind of product leads instead,
+  // and there's no "did it help your dry skin" prompt.
+  const noTrackedActive = !product.isRx && regulatoryKind(product) === "cosmetic" && (product.activeIds as string[]).length === 0;
+  const noActiveType = noTrackedActive
+    ? getProductType(classifyProductType({ brandName: product.brandName, dosageForm: product.dosageForm, concernIds: [] }))
+    : undefined;
+  const concernFits = !noTrackedActive || product.concernId !== "dry-skin-eczema" || DRY_SKIN_TYPES.has(noActiveType?.id ?? "");
   // Other concern pages it's listed on (an SPF moisturizer: sun protection and dry skin).
   const alsoIn = (product.concernIds as string[]).filter((id) => id !== product.concernId).flatMap((id) => getConcern(id) ?? []);
   const evidenceNotes = getEvidenceNotesForActives(product.activeIds as string[], product.concernId);
@@ -315,7 +328,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           product.dataSource === "brand_direct" ? "from manufacturer" : product.dataSource === "third_party" ? "third-party listing" : "community-sourced"
         })`,
     fallbackText: isDrugLabel ? null : product.activeIngredientText,
-    hint: isDrugLabel ? undefined : "Tap an ingredient for what it is and where else it's used. Bold ones are actives we track.",
+    hint: isDrugLabel
+      ? undefined
+      : noTrackedActive
+        ? "No active ingredient: it's a cosmetic, listed for its full ingredient list. Tap an ingredient for what it is and where else it's used."
+        : "Tap an ingredient for what it is and where else it's used. Bold ones are actives we track.",
   };
   const hasFullList = fullList.items.length > 0 || !!fullList.fallbackText;
   const otherNotes = evidenceNotes.filter((n) => !strengthRows.some((r) => r.id === n.activeId));
@@ -337,11 +354,20 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <JsonLd
         data={breadcrumbLd(siteUrl(), [
           ["Home", "/"],
-          ...(concern ? [[concern.name, `/concern/${concern.id}`] as [string, string]] : []),
+          ...(!concernFits && noActiveType
+            ? [[noActiveType.label, `/products/${noActiveType.id}`] as [string, string]]
+            : concern
+              ? [[concern.name, `/concern/${concern.id}`] as [string, string]]
+              : []),
           [product.brandName, `/product/${encodeURIComponent(product.id)}`],
         ])}
       />
-      {concern && (
+      {!concernFits && noActiveType ? (
+        <Link href={`/products/${noActiveType.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ChevronLeft className="h-4 w-4" />
+          {noActiveType.label}
+        </Link>
+      ) : concern && (
         <Link
           href={`/concern/${concern.id}`}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -350,7 +376,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           {concern.name}
         </Link>
       )}
-      {concern && alsoIn.length > 0 && (
+      {concern && concernFits && alsoIn.length > 0 && (
         <span className="ml-3 text-sm text-muted-foreground">
           Also in{" "}
           {alsoIn.map((c, i) => (
@@ -446,6 +472,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               <Link href={`/products?kind=${regulatoryKind(product)}#drug-or-cosmetic`} aria-label="Drug or cosmetic: what the difference means">
                 <KindBadge kind={regulatoryKind(product)} />
               </Link>
+              {noTrackedActive && <Badge variant="secondary">No active ingredient</Badge>}
               {product.dosageForm && <Badge variant="secondary">{product.dosageForm}</Badge>}
               {sourceBadge && (
                 <Badge variant="outline" className={sourceBadge.className}>
@@ -832,7 +859,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 : "It shows a Drug Facts panel, so it's an OTC drug, but this isn't the FDA label: check the Drug Facts panel on the package."
               : brandStatus?.kind === "drug-ingredient"
                 ? "Not an FDA drug filing."
-                : "Not an FDA drug filing (no tracked active has OTC monograph status)."}{" "}
+                : noTrackedActive
+                  ? "Not an FDA drug filing: it lists no active ingredient, so it's a cosmetic."
+                  : "Not an FDA drug filing (no tracked active has OTC monograph status)."}{" "}
             <HowWeCheck />
           </AlertDescription>
         </Alert>
@@ -857,12 +886,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </section>
       )}
 
-      <OutcomeForm
-        productId={product.id}
-        concernName={concern?.name ?? "this concern"}
-        initial={myOutcome}
-        finished={shelfEntry?.status === "empty"}
-      />
+      {concernFits && (
+        <OutcomeForm
+          productId={product.id}
+          concernName={concern?.name ?? "this concern"}
+          initial={myOutcome}
+          finished={shelfEntry?.status === "empty"}
+        />
+      )}
 
       {equivalenceGroup && groupOthers.length > 0 && (
         <section className="space-y-4">
@@ -879,19 +910,22 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </section>
       )}
 
-      <section id="dupes" className="scroll-mt-24 space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-xl font-semibold">Dupes</h2>
-          {dupes.total > 0 ? <DupeExplainer result={dupes} sunscreen={isSunscreen(product)} /> : <DupeEmpty result={dupes} />}
-        </div>
-        {dupes.rows.length > 0 && <DupeRows rows={dupes.rows} compareWith={product.id} />}
-        {(dupes.total > dupes.rows.length || dupes.sameBrandTotal > 0) && (
-          <Link href={`/product/${encodeURIComponent(product.id)}/dupes`} className="inline-block text-sm font-medium text-brand hover:underline">
-            {dupes.total > dupes.rows.length ? `See all ${dupes.total} dupes` : "See all dupes"}
-            {dupes.sameBrandTotal > 0 ? `, and ${dupes.sameBrandTotal} from the same brand` : ""} →
-          </Link>
-        )}
-      </section>
+      {/* Dupes match on actives; with none, Similar formulas below does that job. */}
+      {!noTrackedActive && (
+        <section id="dupes" className="scroll-mt-24 space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-xl font-semibold">Dupes</h2>
+            {dupes.total > 0 ? <DupeExplainer result={dupes} sunscreen={isSunscreen(product)} /> : <DupeEmpty result={dupes} />}
+          </div>
+          {dupes.rows.length > 0 && <DupeRows rows={dupes.rows} compareWith={product.id} />}
+          {(dupes.total > dupes.rows.length || dupes.sameBrandTotal > 0) && (
+            <Link href={`/product/${encodeURIComponent(product.id)}/dupes`} className="inline-block text-sm font-medium text-brand hover:underline">
+              {dupes.total > dupes.rows.length ? `See all ${dupes.total} dupes` : "See all dupes"}
+              {dupes.sameBrandTotal > 0 ? `, and ${dupes.sameBrandTotal} from the same brand` : ""} →
+            </Link>
+          )}
+        </section>
+      )}
 
       {similar.length > 0 && (
         <section className="space-y-4">

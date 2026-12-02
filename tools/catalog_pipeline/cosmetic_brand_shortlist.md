@@ -158,3 +158,29 @@ this machine's permission guard as unauthorized access, so the slow mode is test
 (`tests/test_brand_crawl_politeness.py`: the skip list, the backoff schedule, retries through 429s, the
 same user agent in both modes). Native also needs its own ingredient extractor, written against a real
 page, before it can be added to `BRANDS`. A live run needs Michael's go-ahead in the permission settings.
+
+## Browser pass (2026-12-02)
+
+Michael's call: read product pages in a real browser, one page at a time at a person's pace, for the
+green brands only. Each site's robots.txt was read first in the same browser, a batch stopped on any
+captcha, challenge or 403/429, and only name, brand, ingredients, price, photo URL and page URL were kept.
+No site showed a captcha, challenge or block.
+
+| Brand | Pages read | Loaded | Notes |
+|---|---|---|---|
+| Native | 9 | 3 | 6 deodorants/washes have no catalog active (see below) |
+| Glossier | 16 | 11 | Balm Dotcom, Priming Moisturizer Rich and Crème de You: no full list in the page text; Milky Jelly Cleansing Balm has no catalog active |
+| Kosas | 8 | 7 | Lip Booster: no full list found |
+| Tower 28 | 10 | 2 | 6 have no catalog active; 2 ShineOn jellies had no list in the page text |
+| Peter Thomas Roth | 11 | 7 | Prism Cream (sunscreen filters, a drug) and Cucumber eye patches (no full list) skipped; 2 have no catalog active |
+| Patchology | 10 | 7 | On Ice eye gels: list cut off on the page |
+| Lume | 8 | 5 | 3 Sweat Control products are antiperspirants (OTC drugs), left out |
+| Drunk Elephant | 11 | 10 | Photos on the page were banners, so these rows have no photo yet |
+| Skipped | | | Summer Fridays (robots.txt blocks ClaudeBot and anthropic-ai by name), Biossance (robots.txt disallows `mozilla/5`, i.e. browsers), Schmidt's (store answers 402 "Store unavailable"), eos (the shortlist checked eos.com, which is a different company; eos lip balm is evolutionofsmooth.com, terms not checked) |
+
+The captured rows are in `browser_capture/2026-12-02.csv` (69 products, with price). They load through
+`build_brand_direct_catalog.py`: `--from-capture` merges them into `output/brand_direct_catalog.csv`
+without crawling, and every full run folds them back in. They go through the same guards and the same
+active-ingredient match as crawled rows, so 17 products with no catalog active (most deodorants, lip
+balms and hypochlorous sprays) are kept in the capture file but not loaded, the same rule the seed
+applies to every row. Price stays in the capture file because this catalog has no price column.

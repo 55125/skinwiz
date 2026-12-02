@@ -1210,10 +1210,11 @@ def capture_rows(paths: list[str] | None = None) -> tuple[list[dict], list[str]]
                 if not text or len(text) > MAX_INGREDIENT_TEXT_LEN or "<" in text or _looks_like_multi_formula(text):
                     skipped.append(f"{label}: ingredient text failed the length/markup/multi-formula guards")
                     continue
+                # A captured product with no tracked active (a plain lip balm,
+                # an aluminum-free deodorant) still lists: it's there for its
+                # ingredient list and the avoid list, like a curated plain
+                # lotion. It files under Dry Skin & Eczema, as those do.
                 active_ids = matched_active_ids(text)
-                if not active_ids:
-                    skipped.append(f"{label}: no catalog active in its ingredient list")
-                    continue
                 product_id = cap["product_id"]
                 image = ""
                 if cap.get("image_url"):
@@ -1224,7 +1225,7 @@ def capture_rows(paths: list[str] | None = None) -> tuple[list[dict], list[str]]
                         time.sleep(3)  # one photo at a time, unhurried
                 rows.append({
                     "product_ndc": product_id,
-                    "niche": pick_niche(active_ids),
+                    "niche": pick_niche(active_ids) if active_ids else "skin-protectant",
                     "brand_name": cap["name"],
                     "manufacturer_name": cap["brand"],
                     "active_ingredient_text": text,

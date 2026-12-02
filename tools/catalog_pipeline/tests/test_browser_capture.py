@@ -35,11 +35,13 @@ class CaptureRowsTest(unittest.TestCase):
         self.assertEqual(rows[0]["image_url"], "")
         self.assertEqual(skipped, [])
 
-    def test_row_without_an_active_is_skipped(self):
+    def test_row_without_an_active_still_lists_under_dry_skin(self):
         path = _write([{"product_id": "brand-2", "brand": "Brand", "name": "Deodorant", "ingredients": "Caprylic/Capric Triglyceride, Tapioca Starch, Fragrance", "source_url": "https://example.com/p/2"}])
         rows, skipped = bdc.capture_rows([path])
-        self.assertEqual(rows, [])
-        self.assertEqual(len(skipped), 1)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["active_ingredients_structured"], "")
+        self.assertEqual(rows[0]["niche"], "skin-protectant")
+        self.assertEqual(skipped, [])
 
     def test_markup_or_overlong_text_is_skipped(self):
         path = _write([

@@ -435,7 +435,8 @@ function reseed() {
       // active (a hydrocolloid patch, a plain lotion) still lists. Hair care
       // rows are there for their ingredient list (the avoid list), not an
       // active, so they list without one too. So do cosmetic sources (brand
-      // pages, Open Beauty Facts): a plain lip balm or an aluminum-free
+      // pages, including crawler brands marked keep_without_actives, and Open
+      // Beauty Facts): a plain lip balm or an aluminum-free
       // deodorant is there for its full ingredient list. Only FDA drug rows
       // need a recognized active.
       if (activeIds.length === 0 && csvPath !== CURATED_CSV && row.niche !== "hair-care" && !isPreMatched) {

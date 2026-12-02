@@ -43,6 +43,10 @@ const CATALOG_CSVS = [
   path.join(REPO_ROOT, "tools/catalog_pipeline/output/hair_care_catalog.csv"),
   path.join(REPO_ROOT, "tools/catalog_pipeline/output/cosmetic_catalog.csv"),
   path.join(REPO_ROOT, "tools/catalog_pipeline/output/brand_direct_catalog.csv"),
+  // Last: the rest of Open Beauty Facts (build_cosmetic_catalog.py
+  // --from-dump), every usable listing whether or not it has a tracked
+  // active. A barcode an earlier file already lists keeps that row.
+  path.join(REPO_ROOT, "tools/catalog_pipeline/output/obf_full_catalog.csv"),
 ];
 const AFFILIATE_CSV = path.join(REPO_ROOT, "tools/affiliate_feeds/output/matched_catalog.csv");
 // Retail barcodes for the live-price lookups (lib/prices/), from
@@ -430,11 +434,11 @@ function reseed() {
       // Curated rows were each reviewed by hand, so one with no tracked
       // active (a hydrocolloid patch, a plain lotion) still lists. Hair care
       // rows are there for their ingredient list (the avoid list), not an
-      // active, so they list without one too. So do brand-direct rows: the
-      // crawler only writes rows with an active, and the browser-captured
-      // ones without (a plain lip balm, an aluminum-free deodorant) were
-      // read from the brand's own page for their ingredient list.
-      if (activeIds.length === 0 && csvPath !== CURATED_CSV && row.niche !== "hair-care" && row.source !== "brand_direct") {
+      // active, so they list without one too. So do cosmetic sources (brand
+      // pages, Open Beauty Facts): a plain lip balm or an aluminum-free
+      // deodorant is there for its full ingredient list. Only FDA drug rows
+      // need a recognized active.
+      if (activeIds.length === 0 && csvPath !== CURATED_CSV && row.niche !== "hair-care" && !isPreMatched) {
         skippedNoActive++;
         continue;
       }

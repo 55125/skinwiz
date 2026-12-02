@@ -17,6 +17,7 @@
 //    error, and the product page says so.
 import { ANYWHERE_LISTED_ACTIVE_IDS } from "@/db/actives";
 import { monographStatus, type MonographContext } from "@/db/monograph-ranges";
+import { classifyProductType, DRY_SKIN_TYPES } from "@/lib/product-types";
 
 export const ECZEMA_CONCERN = "dry-skin-eczema";
 export const SUN_CONCERN = "sun-protection";
@@ -75,6 +76,9 @@ export function aboveMonograph(strengths: Record<string, number> | null | undefi
 export function excludedFromConcern(p: RankInput): boolean {
   if (aboveMonograph(p.strengths, p)) return true;
   if (p.concernId === ECZEMA_CONCERN) {
+    // A cosmetic with no tracked active files here by default; makeup,
+    // perfume or a deodorant isn't dry-skin care (product-types.ts).
+    if (p.activeIds.length === 0 && !DRY_SKIN_TYPES.has(classifyProductType({ brandName: p.brandName, dosageForm: p.dosageForm ?? null, concernIds: [] }))) return true;
     if (p.activeIds.some((id) => ECZEMA_EXCLUDED_ACTIVES.includes(id))) return true;
     if (p.activeIngredientText && ECZEMA_EXCLUDED_TEXT.test(p.activeIngredientText.slice(0, 300))) return true;
   }
@@ -88,7 +92,9 @@ export const SUNSCREEN_ACTIVES = ANYWHERE_LISTED_ACTIVE_IDS;
 
 export function concernTier(p: RankInput): 0 | 1 | 2 {
   if (p.concernId === ECZEMA_CONCERN) {
-    const offTopic = /\blip\b|chapstick/i.test(p.brandName) || p.activeIds.some((id) => SUNSCREEN_ACTIVES.has(id));
+    // A plain lotion with no tracked active lists, after the ones with a
+    // skin-protectant or barrier active.
+    const offTopic = /\blip\b|chapstick/i.test(p.brandName) || p.activeIds.some((id) => SUNSCREEN_ACTIVES.has(id)) || p.activeIds.length === 0;
     return isDiaperProduct(p.brandName) || offTopic ? 1 : 0;
   }
   if (p.concernId !== SUN_CONCERN) return 0;

@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import sys
 import time
@@ -365,5 +366,155 @@ def main() -> None:
     print("output/cosmetic_catalog.csv written")
 
 
+# ---- whole-catalog mode (--from-dump) ------------------------------------
+# Michael, 2026-12-02: list every usable Open Beauty Facts cosmetic, not
+# only those with a tracked active. Read from OBF's official nightly JSONL
+# export (https://world.openbeautyfacts.org/data), downloaded once, instead
+# of paging the search API (which caps an anonymous client at 1,000 results
+# a query). OBF data is ODbL: rows keep source=open_beauty_facts and
+# verified=false (the app's "Community-sourced" badge and its OBF credit).
+DUMP_URL = "https://static.openbeautyfacts.org/data/openbeautyfacts-products.jsonl.gz"
+DUMP_PATH = "cache/obf/openbeautyfacts-products.jsonl.gz"
+FULL_CATALOG_CSV = "output/obf_full_catalog.csv"
+MAX_INGREDIENT_TEXT_LEN = 4000
+
+# Out of scope for a skincare catalog, or a drug the FDA pipeline covers:
+# oral care (fluoride is a drug), sun protection and antiperspirants (OTC
+# drugs), medicines, food and pet products OBF also files.
+OUT_OF_SCOPE_CATEGORIES = re.compile(
+    r"toothpaste|mouthwash|dental|oral-care|tooth|sunscreen|sun-protection|anti-perspirant|antiperspirant|"
+    r"medicine|medication|dietary-supplement|food|beverage|pet-|pets\b|condom|lubricant",
+    re.I,
+)
+OUT_OF_SCOPE_NAME = re.compile(
+    r"\b(?:tooth\w*|\w*mouth|gums|toothpaste|tooth\s*paste|mouth\s*wash|mouthwash|dentifrice|floss|lozenges?|spf\s*\d+|sunscreen|sun\s*block|antiperspirant|anti-perspirant)\b",
+    re.I,
+)
+# A Drug Facts panel or a label/marketing blurb typed in place of the list.
+NOT_AN_INCI_LIST = re.compile(r"active ingredients?\s*:|drug facts|\bwww\.|https?://|\bhelps? (?:prevent|protect)\b", re.I)
+# Food and supplement ingredients: a gummy vitamin typed in as "cosmetic".
+FOOD_TEXT = re.compile(
+    r"\b(?:cane sugar|tapioca syrup|glucose syrup|gelatin, pectin|corn syrup|fish oil|wheat flour|cocoa mass|peanuts|flavouring|flavoring|salt, sugar|sugar, salt|"
+    # toothpaste: an abrasive silica with a fluoride or a sweetener
+    r"sodium fluoride|sodium monofluorophosphate|stannous fluoride)\b",
+    re.I,
+)
+TOOTHPASTE_TEXT = re.compile(r"hydrated silica", re.I)
+SWEETENER_TEXT = re.compile(r"\b(?:sorbitol|sodium saccharin|xylitol)\b", re.I)
+# The same non-English title words app/src/lib/listing-rules.ts ranks last,
+# plus a few more seen in the dump. Those products are left out here.
+NON_ENGLISH_NAME = re.compile(
+    r"(?-i:[ğşıİ])|\b(?:için|cilt|losyon|losyonu|yüz|kremi|voor|huid|tegen|vlekjes|gezicht|für|mit|und|gesicht|haut|avec|pour|peau|visage|corps|crema|viso|corpo|para|piel|rostro|saç|köpüğü|"
+    r"gel douche|douche|lait|crème|soin|nourrissant|nettoyant|démaquillant|cheveux|très|haute|bambino|latte|jabón|champú|duschgel|pflege|creme)\b",
+    re.I,
+)
+SUN_NAME = re.compile(r"\bspf\b|\bsunscreen|\bsun\s*(?:cream|lotion|spray|milk|screen|block)|\bprotection\s*\d{2}|\bsolaire\b|\bsonnen", re.I)
+
+
+def looks_like_inci(text: str) -> bool:
+    """A comma-separated list in Latin script, not a paragraph or OCR scraps."""
+    letters = [c for c in text if c.isalpha()]
+    if not letters or sum(1 for c in letters if c.isascii()) / len(letters) < 0.9:
+        return False
+    if text.count(",") < 2:
+        return False
+    return text.count("\n") <= text.count(",")
+
+
+HAIR_CATEGORIES = re.compile(r"shampoo|conditioner|hair", re.I)
+HAIR_NAME = re.compile(r"\b(?:shampoo|conditioner|hair|scalp|curl|dry shampoo)\b", re.I)
+
+
+def dump_image_url(p: dict) -> str:
+    """The front photo, built from OBF's image path scheme."""
+    images = p.get("images") or {}
+    lang = p.get("lang") or "en"
+    key = next((k for k in (f"front_{lang}", "front_en", "front") if k in images and isinstance(images[k], dict) and images[k].get("rev")), None)
+    if not key:
+        key = next((k for k, v in images.items() if k.startswith("front_") and isinstance(v, dict) and v.get("rev")), None)
+    if not key:
+        return ""
+    code = p.get("code") or ""
+    if len(code) > 8:
+        padded = code.zfill(13)
+        folder = f"{padded[0:3]}/{padded[3:6]}/{padded[6:9]}/{padded[9:]}"
+    else:
+        folder = code
+    return f"https://images.openbeautyfacts.org/images/products/{folder}/{key}.{images[key]['rev']}.400.jpg"
+
+
+def is_english(p: dict) -> bool:
+    return p.get("lang") == "en" or bool(p.get("ingredients_text_en")) or bool(set(p.get("countries_tags") or []) & ENGLISH_MARKETS)
+
+
+def dump_row(p: dict) -> tuple[dict | None, str]:
+    """A catalog row from one dump product, or None and the reason it's left out."""
+    code = (p.get("code") or "").strip()
+    text = (p.get("ingredients_text_en") or p.get("ingredients_text") or "").strip()
+    name = (p.get("product_name_en") or p.get("product_name") or "").strip()
+    brand = (p.get("brands") or "").split(",")[0].strip()
+    if not code.isdigit() or not text:
+        return None, "no barcode or ingredient list"
+    product = {"code": code, "product_name": name, "brands": brand, "ingredients_text": text, "completeness": p.get("completeness"), "countries_tags": p.get("countries_tags")}
+    if is_junk(product):
+        return None, "junk (test entry, no name or brand, short list, low completeness)"
+    if is_polish(product) or is_supplement(product):
+        return None, "Polish market or a supplement"
+    if not is_english(p):
+        return None, "not English"
+    categories = " ".join(p.get("categories_tags") or [])
+    if NON_ENGLISH_NAME.search(name):
+        return None, "not English"
+    if OUT_OF_SCOPE_CATEGORIES.search(categories) or OUT_OF_SCOPE_NAME.search(name) or SUN_NAME.search(name) or FOOD_TEXT.search(text) or (TOOTHPASTE_TEXT.search(text) and SWEETENER_TEXT.search(text)):
+        return None, "out of scope (oral care, sun, antiperspirant, medicine, food)"
+    if len(text) > MAX_INGREDIENT_TEXT_LEN or NOT_AN_INCI_LIST.search(text) or "<" in text or not looks_like_inci(text):
+        return None, "not a plain ingredient list"
+    text = re.sub(r"\s+", " ", text)
+    active_ids = matched_active_ids(text)
+    hair = bool(HAIR_CATEGORIES.search(categories) or HAIR_NAME.search(name))
+    niche = "hair-care" if hair else pick_niche(active_ids) if active_ids else "skin-protectant"
+    return {
+        "product_ndc": code, "niche": niche, "brand_name": name, "manufacturer_name": brand, "substance_name": "",
+        "active_ingredient_text": text, "active_ingredients_structured": ";".join(active_ids),
+        "dosage_form": "", "route": "", "marketing_category": "", "product_type": "", "finished": "",
+        "listing_expiration_date": "", "package_ndcs": "", "purpose_text": "", "indications_and_usage": "",
+        "inactive_ingredient_text": "", "spl_set_id": "", "effective_time": "",
+        "source": "open_beauty_facts", "verified": "false", "image_url": dump_image_url(p),
+    }, ""
+
+
+def build_from_dump(path: str = DUMP_PATH, out: str = FULL_CATALOG_CSV) -> None:
+    import gzip
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        print(f"Downloading {DUMP_URL} (one file, about 110 MB)...", file=sys.stderr)
+        req = urllib.request.Request(DUMP_URL, headers={"User-Agent": "activelyskin-catalog-pipeline/0.1"})
+        with urllib.request.urlopen(req, timeout=120) as resp, open(path, "wb") as f:
+            while chunk := resp.read(1 << 20):
+                f.write(chunk)
+    rows: dict[str, dict] = {}
+    left_out: dict[str, int] = {}
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        for line in f:
+            p = json.loads(line)
+            row, why = dump_row(p)
+            if row is None:
+                left_out[why] = left_out.get(why, 0) + 1
+            elif row["product_ndc"] not in rows:
+                rows[row["product_ndc"]] = row
+    fieldnames = list(next(iter(rows.values())).keys()) if rows else []
+    with open(out, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows.values())
+    with_active = sum(1 for r in rows.values() if r["active_ingredients_structured"])
+    print(f"{len(rows)} products written to {out} ({with_active} with a tracked active)")
+    for why, n in sorted(left_out.items(), key=lambda kv: -kv[1]):
+        print(f"  left out {n}: {why}")
+
+
 if __name__ == "__main__":
-    main()
+    if "--from-dump" in sys.argv:
+        build_from_dump()
+    else:
+        main()

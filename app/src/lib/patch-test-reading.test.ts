@@ -62,7 +62,7 @@ test("ACDS core 2020 reads by position: 90 chambers, 9 panels on the back, clini
 
 test("80-allergen trays read on the back with half the panels on the left by default", async () => {
   const { backSpec } = await import("./patch-test-reading");
-  for (const id of ["acds-2017", "nac-80"]) {
+  for (const id of ["mdcs-custom", "nac-80"]) {
     const series = getSeries(id);
     assert.equal(chambersFor(series).length, 80, id);
     const spec = backSpec(series)!;
@@ -96,7 +96,19 @@ test("the panel's size picks the series; 80 asks which tray", async () => {
   assert.deepEqual(ids(35), ["true-test"]);
   assert.deepEqual(ids(36), ["true-test"]);
   assert.deepEqual(ids(90), ["acds-2020"]);
-  assert.deepEqual(ids(80).sort(), ["acds-2017", "nac-80"]);
+  // MDCS Custom first: the practice's own panel leads the "which tray?" list.
+  assert.deepEqual(ids(80), ["mdcs-custom", "nac-80"]);
   assert.deepEqual(ids(100), ["core"]);
   assert.deepEqual(ids(64), []);
+});
+
+test("the settings cookie round-trips and ignores other versions, so a panel change makes everyone pick again", async () => {
+  const { parsePatchTestSettings, serializePatchTestSettings, PATCH_TEST_SETTINGS_VERSION } = await import("./patch-test-settings");
+  const v = { series: "mdcs-custom", trayLayouts: { "mdcs-custom": { leftCount: 3, numbering: "rows" as const }, "acds-2020": { leftCount: 5, numbering: "columns" as const } }, view: "list" as const };
+  const raw = serializePatchTestSettings(v);
+  assert.match(raw, /^[a-z0-9.~|=-]+$/);
+  assert.deepEqual(parsePatchTestSettings(raw), v);
+  assert.deepEqual(parsePatchTestSettings(raw.replace(`v=${PATCH_TEST_SETTINGS_VERSION}`, "v=0")), { trayLayouts: {} });
+  assert.deepEqual(parsePatchTestSettings(undefined), { trayLayouts: {} });
+  assert.deepEqual(parsePatchTestSettings(`v=${PATCH_TEST_SETTINGS_VERSION}|s=<x>|t=a.99.c`), { trayLayouts: {} });
 });

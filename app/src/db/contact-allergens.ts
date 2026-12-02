@@ -430,6 +430,14 @@ export const CONTACT_ALLERGENS: ContactAllergen[] = [
     note: "A mercury compound, largely dropped from screening series for low current relevance.",
     rare: true,
   },
+  {
+    id: "glutaral",
+    name: "Glutaral (glutaraldehyde)",
+    section: "preservative",
+    terms: ["glutaral", "glutaraldehyde", "glutaric dialdehyde", "pentanedial"],
+    note: "Mostly a disinfectant and sterilant in healthcare, dental and lab work; in a few cosmetics, nail products and wart treatments.",
+    rare: true,
+  },
   { id: "chloroxylenol", name: "Chloroxylenol (PCMX)", section: "preservative", terms: ["chloroxylenol", "pcmx", "para-chloro-meta-xylenol", "p-chloro-m-xylenol"] },
   {
     id: "chlorocresol",
@@ -514,6 +522,24 @@ export const CONTACT_ALLERGENS: ContactAllergen[] = [
     note: "A foam booster in shampoos, hand soaps and dish soap; also in industrial cleaners and cutting fluids. Cocamide MEA is a different ingredient and isn't flagged.",
   },
   {
+    id: "triethanolamine",
+    name: "Triethanolamine (TEA)",
+    section: "surfactant",
+    terms: ["triethanolamine", "trolamine"],
+    aka: ["TEA"],
+    note: "A pH adjuster and emulsifier in creams, sunscreens, shaving products and some ear drops; a weak allergen. TEA- salts (TEA-lauryl sulfate) aren't flagged.",
+    rare: true,
+  },
+  {
+    id: "polysorbate-80",
+    name: "Polysorbate 80",
+    section: "surfactant",
+    terms: ["polysorbate 80", "polysorbate-80", "polyoxyethylene sorbitan monooleate", "polyoxyethylene (20) sorbitan monooleate", "tween 80"],
+    aka: ["Tween 80"],
+    note: "An emulsifier in creams, lotions and some medicines and vaccines; a rare allergen. Other polysorbates aren't flagged.",
+    rare: true,
+  },
+  {
     id: "laureth-sulfates",
     name: "Laureth and pareth sulfates",
     section: "surfactant",
@@ -542,6 +568,15 @@ export const CONTACT_ALLERGENS: ContactAllergen[] = [
     terms: ["propylene glycol", "1,2-propanediol"],
     aka: ["PG"],
     note: "A weak allergen on intact skin, more relevant on a damaged barrier. Propylene glycol esters are flagged too.",
+  },
+  {
+    id: "isopropyl-myristate",
+    name: "Isopropyl myristate",
+    section: "emollient",
+    terms: ["isopropyl myristate"],
+    aka: ["IPM"],
+    note: "A light emollient in many lotions, makeup, hair oils and topical medicines; a rare allergen.",
+    rare: true,
   },
 
   // --- 6. UV filters ---
@@ -695,6 +730,16 @@ export const CONTACT_ALLERGENS: ContactAllergen[] = [
   // Dermatitis, 2020;31(5):279-282).
   { id: "bht", name: "BHT (butylated hydroxytoluene)", section: "antioxidant", terms: ["bht", "butylated hydroxytoluene"], note: "A rare sensitizer, but in many lipsticks, creams and sunscreens." },
   {
+    id: "bha",
+    name: "BHA (butylated hydroxyanisole)",
+    section: "antioxidant",
+    terms: ["butylated hydroxyanisole", "tert-butyl-4-hydroxyanisole", "2-tert-butyl-4-methoxyphenol", "3-tert-butyl-4-hydroxyanisole"],
+    // "BHA" alone is left out: on labels and in marketing it usually means
+    // beta hydroxy acid (salicylic acid).
+    aka: ["BHA"],
+    note: "An antioxidant in lipsticks, creams and some foods (E320). \"BHA\" in skincare marketing usually means salicylic acid, which is a different ingredient.",
+  },
+  {
     id: "gallates",
     name: "Propyl gallate and other gallates",
     section: "antioxidant",
@@ -728,6 +773,21 @@ export const CONTACT_ALLERGENS: ContactAllergen[] = [
     section: "medicament",
     terms: ["neomycin", "framycetin", "paromomycin", "gentamicin", "tobramycin", "kanamycin"],
     note: "Cross-reacts with framycetin, paromomycin and other aminoglycosides (gentamicin, tobramycin, kanamycin), which are flagged too.",
+  },
+  {
+    id: "fusidic-acid",
+    name: "Fusidic acid",
+    section: "medicament",
+    terms: ["fusidic acid", "sodium fusidate"],
+    note: "A prescription antibiotic cream and ointment (Fucidin, Fucibet), common outside the US.",
+  },
+  {
+    id: "benzoyl-peroxide",
+    name: "Benzoyl peroxide",
+    section: "medicament",
+    terms: ["benzoyl peroxide"],
+    aka: ["BPO"],
+    note: "The acne treatment in many washes, gels and creams; also in some acrylic nail and dental materials. Redness and peeling are usually irritation; true allergy is less common.",
   },
   { id: "bacitracin", name: "Bacitracin", section: "medicament", terms: ["bacitracin"] },
   { id: "polymyxin-b", name: "Polymyxin B", section: "medicament", terms: ["polymyxin"] },

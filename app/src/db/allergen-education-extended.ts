@@ -1,5 +1,5 @@
 // Patient-education records for the allergens on the extended trays the
-// patch-test reader offers (ACDS core 2017 and 2020, NAC-80 and the
+// patch-test reader offers (MDCS Custom, ACDS core 2020, NAC-80 and the
 // core series) beyond the T.R.U.E. Test, which allergen-education.ts
 // covers. Same shape and rules: drafts, unreviewed until a dermatologist
 // reads them; CAS numbers checked against PubChem on 2026-11-24 (the two
@@ -542,5 +542,79 @@ export const EXTENDED_EDUCATION: AllergenEducation[] = [
     [at("Clothing", "Synthetic clothing in yellows, oranges, browns and greens")],
     [],
     ["Choose natural fibers and light colors next to the skin."],
+  ),
+
+  // --- Added with the MDCS Custom panel (2026-12-02); CAS from PubChem ---
+  rec(
+    "glutaral",
+    ["Glutaral (glutaraldehyde)"],
+    [c("111-30-8", "glutaraldehyde")],
+    [
+      at("Work", "Cold sterilizing and disinfecting solutions in medical, dental and veterinary work", "X-ray film developer and lab fixatives"),
+      at("Personal care", "A few nail hardeners, wart treatments and antiperspirants"),
+    ],
+    [{ id: "formaldehyde", why: "Another aldehyde disinfectant; some people react to both." }],
+    ["If you work in healthcare, ask about other disinfectants and wear nitrile gloves; glutaraldehyde passes through latex quickly."],
+  ),
+  rec(
+    "bha",
+    ["2-tert-Butyl-4-methoxyphenol (BHA)"],
+    [c("25013-16-5", "butylated hydroxyanisole")],
+    [
+      at("Personal care", "Lipsticks and lip balms", "Some creams, eye makeup and fragrances"),
+      at("Food", "Some cereals, snack foods, chewing gum and fats (E320)"),
+    ],
+    [{ id: "bht", why: "A related antioxidant often used alongside it." }],
+    ["\"BHA\" in skincare ads usually means salicylic acid, which is a different ingredient; look for butylated hydroxyanisole on the label."],
+  ),
+  rec(
+    "triethanolamine",
+    ["Triethanolamine"],
+    [c("102-71-6", "triethanolamine")],
+    [
+      at("Personal care", "Creams, lotions and sunscreens", "Shaving creams, mascara and hair products"),
+      at("Medicine", "Some ear drops and topical pain relievers"),
+      at("Work", "Metalworking fluids and some cleaners"),
+    ],
+    [],
+    ["It is usually listed by its full name; also look for trolamine."],
+  ),
+  rec(
+    "polysorbate-80",
+    ["Polysorbate 80 (Tween 80)"],
+    [c("9005-65-6", "polysorbate 80")],
+    [
+      at("Personal care", "Creams, lotions and bath oils"),
+      at("Medicine", "Some creams, eye drops, injectable medicines and vaccines"),
+    ],
+    [],
+    ["Tell your doctors and pharmacist; it is an inactive ingredient in some medicines."],
+  ),
+  rec(
+    "isopropyl-myristate",
+    ["Isopropyl myristate"],
+    [c("110-27-0", "isopropyl myristate")],
+    [at("Personal care", "Lotions, makeup and foundations", "Hair oils and aftershaves"), at("Medicine", "Some topical creams and lice treatments")],
+    [],
+    [],
+  ),
+  rec(
+    "fusidic-acid",
+    ["Fusidic acid sodium salt"],
+    [c("751-94-0", "sodium fusidate"), c("6990-06-3", "fusidic acid")],
+    [at("Medicine", "Fusidic acid antibiotic creams and ointments (Fucidin)", "Combination steroid and antibiotic creams (Fucibet, Fucicort)")],
+    [],
+    ["Mainly prescribed outside the US; tell any doctor abroad before they prescribe a skin antibiotic."],
+  ),
+  rec(
+    "benzoyl-peroxide",
+    ["Benzoyl peroxide"],
+    [c("94-36-0", "benzoyl peroxide")],
+    [
+      at("Personal care", "Acne washes, gels and creams", "Some prescription acne combinations (with clindamycin or adapalene)"),
+      at("Work and hobbies", "Acrylic nails, dental materials and some plastics"),
+    ],
+    [{ id: "acrylate-monomers", why: "It sets acrylic nail and dental materials, so a reaction there may be to either." }],
+    ["Ask your dermatologist about acne treatments without it, such as azelaic acid or adapalene alone."],
   ),
 ];

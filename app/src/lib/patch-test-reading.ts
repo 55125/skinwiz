@@ -2,6 +2,7 @@
 // grades, chamber numbering per series, and the chart write-up. Runs in the
 // browser; nothing here is sent to the server.
 import { PATCH_TEST_SERIES, itemFamily, type PatchTestSeries, type SeriesItem } from "@/db/patch-test-series";
+import { loadPatchTestSettings, savePatchTestSettings } from "@/lib/patch-test-settings";
 
 // ICDRG grading, as on the T.R.U.E. Test label: negative, doubtful, weak,
 // strong, extreme, irritant. A tap steps forward and wraps back to negative.
@@ -131,7 +132,7 @@ export type BackSpec = {
 };
 export type AcdsLayout = { leftCount: number; numbering: Numbering };
 // Series sold as panels of 10 chambers (2 x 5), read by tray position.
-export const TRAY_SERIES = new Set(["acds-2020", "acds-2017", "nac-80"]);
+export const TRAY_SERIES = new Set(["acds-2020", "mdcs-custom", "nac-80"]);
 
 /** Default placement: half the panels (rounded up) on the patient's left. */
 export function defaultTrayLayout(series: PatchTestSeries): AcdsLayout {
@@ -141,8 +142,8 @@ export function defaultTrayLayout(series: PatchTestSeries): AcdsLayout {
 /**
  * How a series' panels sit on the back, seen from behind the patient, or
  * null for series without a fixed panel format (read as a list).
- * T.R.U.E. Test: fixed by its label (Figures 3 and 4). ACDS core (2020: 9
- * panels, 2017: 8) and NAC-80 (8): panels of 10 (2 x 5 chambers); where
+ * T.R.U.E. Test: fixed by its label (Figures 3 and 4). ACDS core 2020 (9
+ * panels), MDCS Custom (8) and NAC-80 (8): panels of 10 (2 x 5 chambers); where
  * they go is the clinic's choice, so the split and numbering come from the
  * clinic's saved layout.
  */
@@ -187,22 +188,15 @@ export function seriesForCount(n: number): PatchTestSeries[] {
   return PATCH_TEST_SERIES.filter((s) => allergenCount(s) === n || (s.id === "true-test" && n === 36));
 }
 
-// The clinic's usual series, remembered on this device (like the tray
-// layouts): picked once from the "how many allergens?" question, updated
-// whenever the series menu changes. No patient data.
-export const DEFAULT_SERIES_KEY = "actively.reader.defaultSeries";
-
+// The clinic's usual series, remembered in this browser's settings cookie
+// (lib/patch-test-settings) with the tray layouts: picked from the "how many
+// allergens?" question, updated whenever the series menu changes. No patient
+// data. Choices saved before MDCS Custom are not read, so everyone picks again.
 export function loadDefaultSeries(): string | null {
-  try {
-    const id = localStorage.getItem(DEFAULT_SERIES_KEY);
-    return id && PATCH_TEST_SERIES.some((s) => s.id === id) ? id : null;
-  } catch {
-    return null;
-  }
+  const id = loadPatchTestSettings().series;
+  return id && PATCH_TEST_SERIES.some((s) => s.id === id) ? id : null;
 }
 
 export function saveDefaultSeries(id: string): void {
-  try {
-    localStorage.setItem(DEFAULT_SERIES_KEY, id);
-  } catch {}
+  savePatchTestSettings({ series: id });
 }

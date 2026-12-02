@@ -34,6 +34,7 @@ import {
   type Grade,
   type ReadingDay,
 } from "@/lib/patch-test-reading";
+import { loadPatchTestSettings, savePatchTestSettings } from "@/lib/patch-test-settings";
 import { cn } from "@/lib/utils";
 
 const GRADE_STYLE: Record<Grade, string> = {
@@ -45,23 +46,9 @@ const GRADE_STYLE: Record<Grade, string> = {
   IR: "border-sky-400 bg-sky-100 text-sky-950 dark:bg-sky-900/50 dark:text-sky-100",
 };
 
-// The clinic's panel placement per tray series, remembered on the device.
-const TRAY_LAYOUT_KEY = "actively.reader.trayLayouts";
+// The clinic's panel placement per tray series, remembered in this
+// browser's settings cookie (lib/patch-test-settings).
 type TrayLayouts = Record<string, AcdsLayout>;
-
-function loadTrayLayouts(): TrayLayouts {
-  try {
-    const raw = typeof window === "undefined" ? null : localStorage.getItem(TRAY_LAYOUT_KEY);
-    const all = raw ? (JSON.parse(raw) as Record<string, Partial<AcdsLayout>>) : {};
-    const out: TrayLayouts = {};
-    for (const [id, v] of Object.entries(all)) {
-      if (typeof v?.leftCount === "number") out[id] = { leftCount: v.leftCount, numbering: v.numbering === "rows" ? "rows" : "columns" };
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
 
 // The reading in progress (series, day, date, grades; never the patient's
 // name), kept for this tab only so an accidental reload or swipe-back
@@ -99,7 +86,7 @@ export function PatchTestReader({ clinic = null }: { clinic?: ClinicHeader | nul
   const [view, setView] = useState<"grid" | "results">("grid");
   const [layout, setLayout] = useState<"back" | "list">("back");
   // The clinic's panel placement per tray series: device setting, no patient data.
-  const [trayLayouts, setTrayLayouts] = useState<TrayLayouts>(loadTrayLayouts);
+  const [trayLayouts, setTrayLayouts] = useState<TrayLayouts>({});
   const [includeDoubtful, setIncludeDoubtful] = useState(false);
   const [copied, setCopied] = useState<"note" | "link" | null>(null);
   // First visit on this device: ask the panel's size to pick the series.
@@ -121,13 +108,21 @@ export function PatchTestReader({ clinic = null }: { clinic?: ClinicHeader | nul
     const saved = loadReading();
     restored.current = true;
     /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from tab and device storage */
-    if (!saved) {
+    // An ungraded reading in this tab doesn't count as a chosen panel: without
+    // a saved one, ask (after a panel change everyone picks again).
+    if (!saved || (Object.keys(saved.grades).length === 0 && !loadDefaultSeries())) {
       // The clinic's usual series, or ask how many allergens the panel has.
+      const settings = loadPatchTestSettings();
+      setTrayLayouts(settings.trayLayouts);
+      if (settings.view) setLayout(settings.view);
       const def = loadDefaultSeries();
       if (def) setSeriesId(def);
       else setAsk(true);
       return;
     }
+    const settings = loadPatchTestSettings();
+    setTrayLayouts(settings.trayLayouts);
+    if (settings.view) setLayout(settings.view);
     setSeriesId(saved.seriesId);
     setDay(saved.day);
     setReadDate(saved.readDate);
@@ -147,9 +142,7 @@ export function PatchTestReader({ clinic = null }: { clinic?: ClinicHeader | nul
   function saveAcds(next: AcdsLayout) {
     const all = { ...trayLayouts, [series.id]: next };
     setTrayLayouts(all);
-    try {
-      localStorage.setItem(TRAY_LAYOUT_KEY, JSON.stringify(all));
-    } catch {}
+    savePatchTestSettings({ trayLayouts: all });
   }
   const chambers = useMemo(() => chambersFor(series), [series]);
   const groups = useMemo(() => [...new Set(chambers.map((c) => c.group))], [chambers]);
@@ -414,8 +407,8 @@ export function PatchTestReader({ clinic = null }: { clinic?: ClinicHeader | nul
       </p>
       {series.id === "core" && (
         <p className="text-xs text-muted-foreground">
-          This list is grouped by allergen type, not tray order. To read by position, pick your tray: the T.R.U.E. Test, ACDS core
-          (2020 or 2017), NAC-80 or the European baseline.
+          This list is grouped by allergen type, not tray order. To read by position, pick your tray: the T.R.U.E. Test, MDCS Custom,
+          ACDS core 2020, NAC-80 or the European baseline.
         </p>
       )}
       {spec && (
@@ -432,7 +425,10 @@ export function PatchTestReader({ clinic = null }: { clinic?: ClinicHeader | nul
               type="button"
               role="radio"
               aria-checked={layout === id}
-              onClick={() => setLayout(id)}
+              onClick={() => {
+                setLayout(id);
+                savePatchTestSettings({ view: id });
+              }}
               className={cn("rounded-full border px-3 py-1 font-medium", layout === id ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}
             >
               {label}

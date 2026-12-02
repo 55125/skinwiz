@@ -21,6 +21,7 @@ import {
   type AllergenSectionId,
   type PatchTestLine,
 } from "./contact-allergens";
+import mdcsCustomPanel from "./mdcs-custom-panel.json";
 
 export type NotOnLabel = { id: string; name: string; foundIn: string };
 
@@ -113,92 +114,17 @@ const TRUE_TEST_ITEMS: SeriesItem[] = [
 // Positions skip 9, the negative control.
 const TRUE_TEST_NUMBERED = TRUE_TEST_ITEMS.map((it, i) => ({ ...it, pos: i < 8 ? i + 1 : i + 2 }));
 
-// ACDS Core Allergen Series, 2017 update: 80 allergens, 8 panels of 10, in
-// tray order (Schalock et al., Dermatitis 2017;28(2):141-143; numbering as
-// in the Chemotechnique American Core Series before the 2020 update, from
-// the vendor's listing archived March 2020).
-const ACDS_2017_ITEMS: SeriesItem[] = [
-  { ...item("Nickel sulfate", "nickel"), pos: 1 },
-  { ...item("Amerchol L-101 (lanolin)", "lanolin"), pos: 2 },
-  { ...item("Neomycin sulfate", "neomycin"), pos: 3 },
-  { ...item("Potassium dichromate", "chromium"), pos: 4 },
-  { ...item("DMDM hydantoin", "dmdm-hydantoin"), pos: 5 },
-  { ...item("Fragrance mix I", "fragrance-mix-1"), pos: 6 },
-  { ...item("Colophonium", "colophonium"), pos: 7 },
-  { ...item("Paraben mix", "parabens"), pos: 8 },
-  { ...item("Methylisothiazolinone", "methylisothiazolinone"), pos: 9 },
-  { ...item("Myroxylon pereirae (balsam of Peru)", "balsam-of-peru"), pos: 10 },
-  { ...item("Ethylenediamine dihydrochloride", "ethylenediamine"), pos: 11 },
-  { ...item("Cobalt chloride", "cobalt"), pos: 12 },
-  { ...offLabel("p-tert-Butylphenol formaldehyde resin", "ptbp-formaldehyde-resin"), pos: 13 },
-  { ...offLabel("Epoxy resin, bisphenol A", "epoxy-resin"), pos: 14 },
-  { ...offLabel("Carba mix", "carba-mix"), pos: 15 },
-  { ...offLabel("Black rubber mix", "black-rubber-mix"), pos: 16 },
-  { ...item("Methylchloroisothiazolinone/methylisothiazolinone", "mci-mi"), pos: 17 },
-  { ...item("Quaternium-15", "quaternium-15"), pos: 18 },
-  { ...item("Methyldibromo glutaronitrile", "mdbgn"), pos: 19 },
-  { ...item("p-Phenylenediamine (PPD)", "ppd"), pos: 20 },
-  { ...item("Formaldehyde", "formaldehyde"), pos: 21 },
-  { ...offLabel("Mercapto mix", "mercapto-mix"), pos: 22 },
-  { ...item("2-Bromo-2-nitropropane-1,3-diol (bronopol)", "bronopol"), pos: 23 },
-  { ...offLabel("Thiuram mix", "thiuram-mix"), pos: 24 },
-  { ...item("Diazolidinyl urea", "diazolidinyl-urea"), pos: 25 },
-  { ...item("Benzocaine", "benzocaine"), pos: 26 },
-  { ...item("Tixocortol-21-pivalate", "corticosteroid-class-a"), pos: 27 },
-  { ...item("Gold sodium thiosulfate", "gold"), pos: 28 },
-  { ...item("Imidazolidinyl urea", "imidazolidinyl-urea"), pos: 29 },
-  { ...item("Budesonide", "corticosteroid-class-b"), pos: 30 },
-  { ...item("Hydrocortisone-17-butyrate", "corticosteroid-class-d2"), pos: 31 },
-  { ...offLabel("Mercaptobenzothiazole (MBT)", "mbt"), pos: 32 },
-  { ...item("Bacitracin", "bacitracin"), pos: 33 },
-  { ...item("Fragrance mix II", "fragrance-mix-2"), pos: 34 },
-  { ...offLabel("Disperse blue 106/124 mix", "disperse-dye-mix"), pos: 35 },
-  { ...item("Lidocaine", "lidocaine"), pos: 36 },
-  { ...item("Propylene glycol", "propylene-glycol"), pos: 37 },
-  { ...item("Iodopropynyl butylcarbamate", "iodopropynyl-butylcarbamate"), pos: 38 },
-  { ...item("Polymyxin B sulfate", "polymyxin-b"), pos: 39 },
-  { ...item("Cocamidopropyl betaine", "cocamidopropyl-betaine"), pos: 40 },
-  { ...offLabel("Mixed dialkyl thioureas", "dialkyl-thioureas"), pos: 41 },
-  { ...item("Dimethylaminopropylamine (DMAPA)", "cocamidopropyl-betaine"), pos: 42 },
-  { ...item("2-Hydroxyethyl methacrylate (HEMA)", "acrylate-monomers"), pos: 43 },
-  { ...item("Oleamidopropyl dimethylamine", "oleamidopropyl-dimethylamine"), pos: 44 },
-  { ...item("Decyl glucoside", "decyl-glucoside"), pos: 45 },
-  { ...item("Methyl methacrylate", "acrylate-monomers"), pos: 46 },
-  { ...item("Lavender absolute", "lavender-oil"), pos: 47 },
-  { ...item("Cinnamal", "cinnamal"), pos: 48 },
-  { ...item("Tocopherol", "tocopherol"), pos: 49 },
-  { ...item("Ethyl acrylate", "acrylate-monomers"), pos: 50 },
-  { ...item("Tea tree oil, oxidized", "tea-tree-oil"), pos: 51 },
-  { ...item("Chlorhexidine digluconate", "chlorhexidine"), pos: 52 },
-  { ...item("Propolis", "propolis"), pos: 53 },
-  { ...item("Chloroxylenol (PCMX)", "chloroxylenol"), pos: 54 },
-  { ...item("Benzophenone-3 (oxybenzone)", "oxybenzone"), pos: 55 },
-  { ...item("Tosylamide formaldehyde resin", "tosylamide-formaldehyde-resin"), pos: 56 },
-  { ...item("Sesquiterpene lactone mix", "compositae"), pos: 57 },
-  { ...item("Cocamide DEA", "cocamide-dea"), pos: 58 },
-  { ...item("p-Chloro-m-cresol (chlorocresol)", "chlorocresol"), pos: 59 },
-  { ...item("Benzalkonium chloride", "benzalkonium-chloride"), pos: 60 },
-  { ...item("Benzophenone-4", "benzophenone-4"), pos: 61 },
-  { ...item("Sodium benzoate", "sodium-benzoate"), pos: 62 },
-  { ...item("Sorbic acid", "sorbic-acid"), pos: 63 },
-  { ...item("Ylang-ylang oil", "ylang-ylang"), pos: 64 },
-  { ...item("Compositae mix II", "compositae"), pos: 65 },
-  { ...item("Ethyleneurea melamine formaldehyde", "melamine-formaldehyde"), pos: 66 },
-  { ...item("Sorbitan sesquioleate", "sorbitan-sesquioleate"), pos: 67 },
-  { ...offLabel("1,3-Diphenylguanidine", "diphenylguanidine"), pos: 68 },
-  { ...item("Cetearyl alcohol", "cetearyl-alcohol"), pos: 69 },
-  { ...item("Ethylhexylglycerin", "ethylhexylglycerin"), pos: 70 },
-  { ...item("Triamcinolone acetonide", "corticosteroid-class-b"), pos: 71 },
-  { ...item("Clobetasol-17-propionate", "corticosteroid-class-d1"), pos: 72 },
-  { ...item("Amidoamine", "cocamidopropyl-betaine"), pos: 73 },
-  { ...item("Ethyl cyanoacrylate", "acrylate-monomers"), pos: 74 },
-  { ...item("Phenoxyethanol", "phenoxyethanol"), pos: 75 },
-  { ...offLabel("Disperse orange 3", "disperse-orange-3"), pos: 76 },
-  { ...item("Benzoic acid", "sodium-benzoate"), pos: 77 },
-  { ...item("BHT (butylated hydroxytoluene)", "bht"), pos: 78 },
-  { ...item("Ethylhexyl methoxycinnamate (octinoxate)", "octinoxate"), pos: 79 },
-  { ...item("Benzyl alcohol", "benzyl-alcohol"), pos: 80 },
-];
+// MDCS Custom: the practice's own order of the 80-allergen panel, kept in
+// one data file (mdcs-custom-panel.json) so the order can be replaced
+// without touching code. Panels of 10, numbered from 1 in file order. It
+// replaced the ACDS Core Series (2017) tray, whose order is the placeholder
+// until the practice's order is in (placeholder: true in the file).
+const MDCS_CUSTOM_ITEMS: SeriesItem[] = (mdcsCustomPanel.items as { name: string; ids?: string[]; notOnLabel?: string }[]).map((it, i) => ({
+  ...(it.notOnLabel ? offLabel(it.name, it.notOnLabel) : item(it.name, ...(it.ids ?? []))),
+  pos: i + 1,
+}));
+/** True while the MDCS Custom file still holds the placeholder order. */
+export const MDCS_CUSTOM_PLACEHOLDER = mdcsCustomPanel.placeholder === true;
 
 // North American 80 Comprehensive Series (NAC-80), the NACDG screening
 // series: 80 allergens, 8 panels of 10, numbered as on the Chemotechnique
@@ -598,6 +524,16 @@ const EBS_2023_ITEMS: SeriesItem[] = [
 
 export const PATCH_TEST_SERIES: PatchTestSeries[] = [
   {
+    id: "mdcs-custom",
+    name: "MDCS Custom, 80 allergens, tray order",
+    short: "MDCS Custom (80)",
+    description: "The practice's own order of the 80-allergen panel: 8 panels of 10, numbered 1 to 80.",
+    groups: Array.from({ length: Math.ceil(MDCS_CUSTOM_ITEMS.length / 10) }, (_, i) => ({
+      title: `Panel ${PANELS_80[i] ?? i + 1}`,
+      items: MDCS_CUSTOM_ITEMS.slice(i * 10, i * 10 + 10),
+    })),
+  },
+  {
     id: "true-test",
     name: "T.R.U.E. Test",
     short: "T.R.U.E. Test",
@@ -614,13 +550,6 @@ export const PATCH_TEST_SERIES: PatchTestSeries[] = [
     short: "ACDS core 2020 (90)",
     description: "The 90 ACDS core allergens in tray order: 9 panels of 10, numbered 1 to 90.",
     groups: ACDS_PANELS.map((p, i) => ({ title: `Panel ${p}`, items: ACDS_2020_ITEMS.slice(i * 10, i * 10 + 10) })),
-  },
-  {
-    id: "acds-2017",
-    name: "ACDS Core Series (2017), 80 allergens, tray order",
-    short: "ACDS core 2017 (80)",
-    description: "The 80-allergen ACDS core series in use before the 2020 update: 8 panels of 10, numbered 1 to 80.",
-    groups: PANELS_80.map((p, i) => ({ title: `Panel ${p}`, items: ACDS_2017_ITEMS.slice(i * 10, i * 10 + 10) })),
   },
   {
     id: "nac-80",

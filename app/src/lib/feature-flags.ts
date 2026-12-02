@@ -1,7 +1,8 @@
 // Feature flags for clinical content that is waiting on the dermatologist's
 // sign-off (review/clinical-content-review.html). Each flag is OFF in
 // production and ON in development / test, unless its env var says
-// otherwise:
+// otherwise. Exception: FEATURE_RX_CATALOG is ON in production too since
+// 2026-12-02 (set it to "off" to close the Rx pages again):
 //
 //   FEATURE_PREGNANCY_MODE=on   pregnancy & breastfeeding profile options,
 //                               product notices, the listing filter and
@@ -31,11 +32,11 @@
 // takes effect without a rebuild. Server-only: client components get the
 // value passed in as a prop.
 
-function envFlag(name: string): boolean {
+function envFlag(name: string, productionDefault = false): boolean {
   const v = process.env[name]?.trim().toLowerCase();
   if (v === "on" || v === "1" || v === "true") return true;
   if (v === "off" || v === "0" || v === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  return process.env.NODE_ENV !== "production" || productionDefault;
 }
 
 export const FEATURES = {
@@ -46,7 +47,9 @@ export const FEATURES = {
     return envFlag("FEATURE_ESCALATION");
   },
   get RX_CATALOG(): boolean {
-    return envFlag("FEATURE_RX_CATALOG");
+    // Signed off and switched on by Michael, 2026-12-02 ("merge with flag
+    // on"): on in production unless FEATURE_RX_CATALOG=off.
+    return envFlag("FEATURE_RX_CATALOG", true);
   },
   get HANDOUTS(): boolean {
     return envFlag("FEATURE_HANDOUTS");

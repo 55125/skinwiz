@@ -6,7 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, Search, UserRound, X } from "lucide-react";
 import { SearchBar } from "@/components/search-bar";
 import { cn } from "@/lib/utils";
-import { INGREDIENT_ITEMS, MY_SKIN_ITEMS, PRODUCT_ITEMS, PRODUCT_PREFIXES, RX_ITEMS, isActive, type NavItem } from "@/lib/nav";
+import {
+  CARE_ITEMS,
+  INGREDIENT_ITEMS,
+  MAKEUP_ITEMS,
+  MY_SKIN_ITEMS,
+  PRODUCT_FOOTER_ITEMS,
+  PRODUCT_PREFIXES,
+  RX_ITEMS,
+  isActive,
+  type NavItem,
+} from "@/lib/nav";
 
 // The whole site is a few places: what you're treating (Concerns), what a
 // product is (Products: cleansers, serums, shampoo... and brands), what's in
@@ -55,6 +65,62 @@ function useDismiss(
   }, [open, close, ref, returnFocus]);
 }
 
+function MenuLink({
+  item,
+  pathname,
+  onClick,
+  className,
+}: {
+  item: NavItem;
+  pathname: string;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={item.href}
+      onClick={onClick}
+      aria-current={isActive(pathname, item.href, item.exact) ? "page" : undefined}
+      className={cn("block rounded-xl px-3 py-2 transition-colors hover:bg-muted aria-[current=page]:bg-brand-soft", className)}
+    >
+      <span className="block text-sm font-medium">{item.label}</span>
+      {item.hint && <span className="block text-xs text-muted-foreground">{item.hint}</span>}
+    </Link>
+  );
+}
+
+function GroupHeading({ children }: { children: React.ReactNode }) {
+  return <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</p>;
+}
+
+// Products, grouped: everyday care types on the left, Makeup and
+// Prescriptions as their own labeled groups on the right, then the hub and
+// brands across the bottom.
+function ProductsPanel({ pathname, rx, close }: { pathname: string; rx: boolean; close: () => void }) {
+  const link = (item: NavItem) => <MenuLink key={item.href} item={item} pathname={pathname} onClick={close} />;
+  return (
+    <>
+      <div className="grid grid-cols-[3fr_2fr] gap-x-1">
+        <div>
+          <GroupHeading>Skin, hair &amp; body</GroupHeading>
+          <div className="grid grid-cols-2 gap-x-1">{CARE_ITEMS.map(link)}</div>
+        </div>
+        <div className="border-l pl-1">
+          <GroupHeading>Makeup</GroupHeading>
+          {MAKEUP_ITEMS.map(link)}
+          {rx && (
+            <>
+              <GroupHeading>Prescriptions</GroupHeading>
+              {RX_ITEMS.map(link)}
+            </>
+          )}
+        </div>
+      </div>
+      <div className="mt-1 grid grid-cols-2 gap-x-1 border-t pt-1">{PRODUCT_FOOTER_ITEMS.map(link)}</div>
+    </>
+  );
+}
+
 function NavMenu({
   label,
   items,
@@ -63,14 +129,17 @@ function NavMenu({
   columns,
   icon,
   align = "left",
+  panel,
 }: {
   label: string;
-  items: NavItem[];
+  items?: NavItem[];
   active: boolean;
   pathname: string;
   columns?: number;
   icon?: React.ReactNode;
   align?: "left" | "right";
+  // A custom dropdown body (the grouped Products menu) instead of a flat list.
+  panel?: (close: () => void) => React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -99,26 +168,24 @@ function NavMenu({
           className={cn(
             "absolute top-full z-30 mt-2 rounded-2xl border bg-popover p-1.5 shadow-xl shadow-foreground/5",
             align === "right" ? "right-0" : "left-0",
-            columns === 2 ? "grid w-[30rem] grid-cols-2 gap-x-1" : "w-72",
+            panel ? "w-[42rem]" : columns === 2 ? "grid w-[30rem] grid-cols-2 gap-x-1" : "w-72",
           )}
         >
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              aria-current={isActive(pathname, item.href, item.exact) ? "page" : undefined}
-              className={cn(
-                "block rounded-xl px-3 py-2 transition-colors hover:bg-muted aria-[current=page]:bg-brand-soft",
-                // Rows with a hint (All products...) span the full width under the grid.
-                columns === 2 && item.hint && "col-span-2",
-                item.divider && "mt-1 rounded-t-none border-t pt-2.5",
-              )}
-            >
-              <span className="block text-sm font-medium">{item.label}</span>
-              {item.hint && <span className="block text-xs text-muted-foreground">{item.hint}</span>}
-            </Link>
-          ))}
+          {panel
+            ? panel(() => setOpen(false))
+            : items?.map((item) => (
+                <MenuLink
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    // Rows with a hint (All products...) span the full width under the grid.
+                    columns === 2 && item.hint && "col-span-2",
+                    item.divider && "mt-1 rounded-t-none border-t pt-2.5",
+                  )}
+                />
+              ))}
         </div>
       )}
     </div>
@@ -227,15 +294,17 @@ function MobileMenu({ pathname, concerns, showSearch, rx }: { pathname: string; 
             {heading("Concerns")}
             <div className="grid grid-cols-2">{concernItems(concerns).map(link)}</div>
             {heading("Products")}
-            <div className="grid grid-cols-2">{PRODUCT_ITEMS.map(link)}</div>
-            {heading("Ingredients")}
-            <div className="grid grid-cols-2">{INGREDIENT_ITEMS.map(link)}</div>
+            <div className="grid grid-cols-2">{[...CARE_ITEMS, ...PRODUCT_FOOTER_ITEMS].map(link)}</div>
+            {heading("Makeup")}
+            <div className="grid grid-cols-2">{MAKEUP_ITEMS.map(link)}</div>
             {rx && (
               <>
                 {heading("Prescriptions")}
                 <div className="grid grid-cols-1">{RX_ITEMS.map(link)}</div>
               </>
             )}
+            {heading("Ingredients")}
+            <div className="grid grid-cols-2">{INGREDIENT_ITEMS.map(link)}</div>
             <div className="mt-4 border-t pt-3" />
             {link({ href: "/routines", label: "Community routines" })}
             {link({ href: "/clinic-tools", label: "For clinicians" })}
@@ -281,8 +350,7 @@ export function SiteNav({ concerns, rx = false }: { concerns: Concern[]; rx?: bo
         />
         <NavMenu
           label="Products"
-          items={PRODUCT_ITEMS}
-          columns={2}
+          panel={(close) => <ProductsPanel pathname={pathname} rx={rx} close={close} />}
           pathname={pathname}
           active={PRODUCT_PREFIXES.some((p) => isActive(pathname, p))}
         />

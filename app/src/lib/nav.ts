@@ -15,9 +15,20 @@ export const INGREDIENT_ITEMS: NavItem[] = [
 
 // What a product is (cleanser, serum, shampoo...), for every product
 // including the cosmetics no concern page lists. lib/product-types.ts.
-export const PRODUCT_ITEMS: NavItem[] = [
-  ...PRODUCT_TYPES.map((t) => ({ href: `/products/${t.id}`, label: t.label })),
-  { href: "/products", label: "All product types", hint: "Drug or cosmetic: what the labels mean", divider: true, exact: true },
+// The Products menu shows three labeled groups: everyday care (skin, hair,
+// body, mouth), Makeup, and Prescriptions (only while FEATURE_RX_CATALOG is
+// on), so color cosmetics and Rx medicines don't blend into the skincare list.
+export const CARE_ITEMS: NavItem[] = PRODUCT_TYPES.filter((t) => t.id !== "makeup").map((t) => ({
+  href: `/products/${t.id}`,
+  label: t.label,
+}));
+
+export const MAKEUP_ITEMS: NavItem[] = [
+  { href: "/products/makeup", label: "All makeup", hint: "Foundation, concealer, mascara, lipstick" },
+];
+
+export const PRODUCT_FOOTER_ITEMS: NavItem[] = [
+  { href: "/products", label: "All product types", hint: "Drug or cosmetic: what the labels mean", exact: true },
   { href: "/brands", label: "Brands A to Z", hint: "Every brand with its products" },
 ];
 

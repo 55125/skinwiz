@@ -131,7 +131,7 @@ const CANADA = {
 const FDA_COSMETICS = { law: "21 CFR Part 700 (FDA prohibited and restricted cosmetic ingredients)", url: "https://www.fda.gov/cosmetics/cosmetics-laws-regulations/prohibited-restricted-ingredients-cosmetics" };
 const FDA_HQ = {
   law: "CARES Act OTC monograph reform; FDA skin-lightener actions",
-  url: "https://www.fda.gov/drugs/drug-safety-and-availability/fda-works-protect-consumers-potentially-harmful-otc-skin-lightening-products",
+  url: "https://www.fda.gov/drugs/drug-safety-communications/fda-works-protect-consumers-potentially-harmful-otc-skin-lightening-products",
 };
 const FDA_WASH = { law: "FDA final rule on consumer antiseptic washes (81 FR 61106)", url: "https://www.federalregister.gov/d/2016-21337" };
 const FDA_SUNSCREEN_2019 = { law: "FDA proposed rule on OTC sunscreens (84 FR 6204)", url: "https://www.federalregister.gov/d/2019-03019" };

@@ -28,6 +28,10 @@ import {
 import { DERM_PANEL_LAUNCHED, getScoresForProducts } from "@/lib/scoring";
 import { getVideoSearchLinks } from "@/lib/video-links";
 import { dataSourceBadge } from "@/lib/data-source";
+import { KindBadge } from "@/components/kind-badge";
+import { brandSlug, getBrand } from "@/lib/catalog-index";
+import { rxLinkForActives } from "@/lib/rx-crosslinks";
+import { regulatoryKind } from "@/lib/product-types";
 import { checkShownFor, FREE_FROM_CHECKS, ingredientFailsCheck, shownFreeFromFlags } from "@/db/ingredient-flags";
 import { findSafeSwaps, findSimilarProductsCached } from "@/lib/similar";
 import { findDupesCached } from "@/lib/dupes";
@@ -226,6 +230,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     product.packageDescription,
   );
   const brandLine = productBrand(product);
+  const brandPage = brandLine.brand ? getBrand(brandSlug(brandLine.brand)) : undefined;
+  const rxLink = FEATURES.RX_CATALOG ? rxLinkForActives(product.activeIds) : null;
   const brandLink = product.sourceUrl ? outboundLink(product.sourceUrl, { placement: "product", rel: "noopener noreferrer", gpc }) : null;
   const quickBuy = quickBuyLinks({
     quotes,
@@ -424,11 +430,22 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <div className="space-y-6">
           <div className="space-y-3">
             {brandLine.brand && (
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand">{brandLine.brand}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand">
+                {brandPage ? (
+                  <Link href={`/brand/${brandPage.slug}`} className="hover:underline">
+                    {brandLine.brand}
+                  </Link>
+                ) : (
+                  brandLine.brand
+                )}
+              </p>
             )}
             <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{product.brandName}</h1>
             {brandLine.madeBy && <p className="text-xs text-muted-foreground">Made by {brandLine.madeBy} (as listed with the FDA)</p>}
             <div className="flex flex-wrap gap-2">
+              <Link href={`/products?kind=${regulatoryKind(product)}#drug-or-cosmetic`} aria-label="Drug or cosmetic: what the difference means">
+                <KindBadge kind={regulatoryKind(product)} />
+              </Link>
               {product.dosageForm && <Badge variant="secondary">{product.dosageForm}</Badge>}
               {sourceBadge && (
                 <Badge variant="outline" className={sourceBadge.className}>
@@ -448,6 +465,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 </a>
               )}
             </div>
+            {rxLink && (
+              <p className="text-sm text-muted-foreground">
+                Tried this and it isn&apos;t enough? Your dermatologist might prescribe{" "}
+                <Link href={rxLink.href} className="font-medium text-brand hover:underline">
+                  {rxLink.label}
+                </Link>
+                .
+              </p>
+            )}
             {dupes.total > 0 && (
               <a href="#dupes" className="inline-block text-sm font-medium text-brand hover:underline">
                 Find dupes: {dupes.total} {dupes.total === 1 ? "product" : "products"} with the same actives ↓

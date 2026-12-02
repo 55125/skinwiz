@@ -131,14 +131,38 @@ test("equivalence groups (/same) and HSA tags", async () => {
   assert.equal(idx.isHsaEligible("otc-1"), true);
 });
 
-test("sitemap has no Rx, clinician or handout URLs", async () => {
-  const { SITEMAP_PARTS, sitemapPart } = await import("./sitemap");
-  const urls = SITEMAP_PARTS.flatMap((p) => sitemapPart(p)).map((e) => e.url);
+test("sitemap has no Rx, clinician or handout URLs while FEATURE_RX_CATALOG is off", async () => {
+  const { SITEMAP_PARTS, buildSitemapPart } = await import("./sitemap");
+  const prev = process.env.FEATURE_RX_CATALOG;
+  process.env.FEATURE_RX_CATALOG = "off";
+  const urls = SITEMAP_PARTS.flatMap((p) => buildSitemapPart(p)).map((e) => e.url);
+  process.env.FEATURE_RX_CATALOG = prev;
   assert.ok(urls.some((u) => u.endsWith("/product/otc-1")));
   for (const u of urls) {
     assert.ok(!RX.some((id) => u.includes(id)), `sitemap lists ${u}`);
     assert.ok(!/\/(rx|clinicians|h)(\/|$)|\/concern\/rx$/.test(new URL(u).pathname), `sitemap lists ${u}`);
   }
+});
+
+test("with FEATURE_RX_CATALOG on, the sitemap lists /rx pages but still no Rx product, clinician or handout URL", async () => {
+  const { SITEMAP_PARTS, buildSitemapPart } = await import("./sitemap");
+  const prev = process.env.FEATURE_RX_CATALOG;
+  process.env.FEATURE_RX_CATALOG = "on";
+  const urls = SITEMAP_PARTS.flatMap((p) => buildSitemapPart(p)).map((e) => new URL(e.url).pathname);
+  process.env.FEATURE_RX_CATALOG = prev;
+  assert.ok(urls.includes("/rx"));
+  for (const u of urls) {
+    if (u.startsWith("/rx")) continue;
+    assert.ok(!RX.some((id) => u.includes(id)), `sitemap lists ${u}`);
+    assert.ok(!/\/(clinicians|h)(\/|$)|\/concern\/rx$/.test(u), `sitemap lists ${u}`);
+  }
+});
+
+test("Products menu and brand pages (lib/catalog-index.ts)", async () => {
+  const ci = await import("./catalog-index");
+  const page = ci.catalogPage({}, 1);
+  noRx(page.rows.map((r) => r.id), "catalogPage");
+  for (const b of ci.listBrands()) noRx(ci.catalogPage({ brand: b.slug }, 1).rows.map((r) => r.id), `brand ${b.slug}`);
 });
 
 test("canonical ids", () => {

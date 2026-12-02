@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SiteLogoMark } from "@/components/site-logo-mark";
 import { SiteNav } from "@/components/site-nav";
 import { SITE_NAME } from "@/lib/brand";
+import { FEATURES } from "@/lib/feature-flags";
 // Concern names are code constants (the seed copies them into the concerns
 // table), so the header and footer read them directly: no database query on
 // every page, and pages without data can still be prerendered at build time.
@@ -24,7 +25,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <SiteLogo />
-        <SiteNav concerns={concerns} />
+        <SiteNav concerns={concerns} rx={FEATURES.RX_CATALOG} />
       </div>
     </header>
   );

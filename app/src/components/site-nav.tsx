@@ -6,11 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, Search, UserRound, X } from "lucide-react";
 import { SearchBar } from "@/components/search-bar";
 import { cn } from "@/lib/utils";
-import { INGREDIENT_ITEMS, MY_SKIN_ITEMS, isActive, type NavItem } from "@/lib/nav";
+import { INGREDIENT_ITEMS, MY_SKIN_ITEMS, PRODUCT_ITEMS, PRODUCT_PREFIXES, RX_ITEMS, isActive, type NavItem } from "@/lib/nav";
 
-// The whole site is four places: what you're treating (Concerns), what's in
-// a product (Ingredients), what others use (Routines), and your own stuff
-// (My skin). Clinician pages sit apart as one small link.
+// The whole site is a few places: what you're treating (Concerns), what a
+// product is (Products: cleansers, serums, shampoo... and brands), what's in
+// it (Ingredients), what a dermatologist might prescribe (Prescriptions,
+// only while FEATURE_RX_CATALOG is on), what others use (Routines), and your
+// own stuff (My skin). Clinician pages sit apart as one small link.
 
 type Concern = { id: string; name: string };
 
@@ -23,6 +25,7 @@ function concernItems(concerns: Concern[]): NavItem[] {
 }
 
 const CONCERN_PREFIXES = ["/concern", "/browse", "/product", "/same"];
+const RX_PREFIXES = ["/rx"];
 
 // Closes on an outside click or Escape. With a returnFocus button, Escape
 // also puts focus back on it, so a keyboard user isn't left on a link that
@@ -104,7 +107,7 @@ function NavMenu({
               key={item.href}
               href={item.href}
               onClick={() => setOpen(false)}
-              aria-current={isActive(pathname, item.href) ? "page" : undefined}
+              aria-current={isActive(pathname, item.href, item.exact) ? "page" : undefined}
               className={cn(
                 "block rounded-xl px-3 py-2 transition-colors hover:bg-muted aria-[current=page]:bg-brand-soft",
                 // Rows with a hint (All products...) span the full width under the grid.
@@ -174,7 +177,7 @@ function PhoneSearch({ pathname }: { pathname: string }) {
   );
 }
 
-function MobileMenu({ pathname, concerns, showSearch }: { pathname: string; concerns: Concern[]; showSearch: boolean }) {
+function MobileMenu({ pathname, concerns, showSearch, rx }: { pathname: string; concerns: Concern[]; showSearch: boolean; rx: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -190,7 +193,7 @@ function MobileMenu({ pathname, concerns, showSearch }: { pathname: string; conc
       key={item.href}
       href={item.href}
       onClick={() => setOpen(false)}
-      aria-current={isActive(pathname, item.href) ? "page" : undefined}
+      aria-current={isActive(pathname, item.href, item.exact) ? "page" : undefined}
       className="rounded-xl px-3 py-2 text-[15px] transition-colors hover:bg-muted aria-[current=page]:bg-brand-soft aria-[current=page]:font-medium aria-[current=page]:text-brand-foreground"
     >
       {item.label}
@@ -223,8 +226,16 @@ function MobileMenu({ pathname, concerns, showSearch }: { pathname: string; conc
             <div className="grid grid-cols-2">{MY_SKIN_ITEMS.map(link)}</div>
             {heading("Concerns")}
             <div className="grid grid-cols-2">{concernItems(concerns).map(link)}</div>
+            {heading("Products")}
+            <div className="grid grid-cols-2">{PRODUCT_ITEMS.map(link)}</div>
             {heading("Ingredients")}
             <div className="grid grid-cols-2">{INGREDIENT_ITEMS.map(link)}</div>
+            {rx && (
+              <>
+                {heading("Prescriptions")}
+                <div className="grid grid-cols-1">{RX_ITEMS.map(link)}</div>
+              </>
+            )}
             <div className="mt-4 border-t pt-3" />
             {link({ href: "/routines", label: "Community routines" })}
             {link({ href: "/clinic-tools", label: "For clinicians" })}
@@ -236,7 +247,7 @@ function MobileMenu({ pathname, concerns, showSearch }: { pathname: string; conc
   );
 }
 
-export function SiteNav({ concerns }: { concerns: Concern[] }) {
+export function SiteNav({ concerns, rx = false }: { concerns: Concern[]; rx?: boolean }) {
   const pathname = usePathname();
   // Home and Search already have a big search box of their own.
   const showSearch = pathname !== "/" && pathname !== "/search";
@@ -269,11 +280,21 @@ export function SiteNav({ concerns }: { concerns: Concern[] }) {
           active={CONCERN_PREFIXES.some((p) => isActive(pathname, p))}
         />
         <NavMenu
+          label="Products"
+          items={PRODUCT_ITEMS}
+          columns={2}
+          pathname={pathname}
+          active={PRODUCT_PREFIXES.some((p) => isActive(pathname, p))}
+        />
+        <NavMenu
           label="Ingredients"
           items={INGREDIENT_ITEMS}
           pathname={pathname}
           active={[...INGREDIENT_ITEMS.map((i) => i.href), "/ingredient", "/guide"].some((h) => isActive(pathname, h))}
         />
+        {rx && (
+          <NavMenu label="Prescriptions" items={RX_ITEMS} pathname={pathname} active={RX_PREFIXES.some((p) => isActive(pathname, p))} />
+        )}
         {pill("/routines", "Routines", isActive(pathname, "/routines"))}
         {pill(
           "/clinic-tools",
@@ -292,7 +313,7 @@ export function SiteNav({ concerns }: { concerns: Concern[] }) {
         </div>
       </nav>
       {showSearch && <PhoneSearch pathname={pathname} />}
-      <MobileMenu pathname={pathname} concerns={concerns} showSearch={showSearch} />
+      <MobileMenu pathname={pathname} concerns={concerns} showSearch={showSearch} rx={rx} />
     </>
   );
 }

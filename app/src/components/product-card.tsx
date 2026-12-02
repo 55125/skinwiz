@@ -14,6 +14,8 @@ import { productBrand } from "@/lib/product-brand";
 import { getOrigin, productNameOrigin, type OriginId } from "@/lib/origin-shared";
 import { ECZEMA_CONCERN, isDiaperProduct } from "@/lib/listing-rules";
 import { HsaBadge } from "@/components/hsa-badge";
+import { KindBadge } from "@/components/kind-badge";
+import { regulatoryKind } from "@/lib/product-types";
 import type { products } from "@/db/schema";
 import { productImageAlt, thumbnailUrl } from "@/lib/image-urls";
 
@@ -166,8 +168,10 @@ export function ProductCard({
           {/* The form, and for anything not from an FDA label where the data
               came from, as plain small text: a source tier is still never
               shown unlabeled (lib/data-source.ts), it just doesn't lead. */}
-          {(form || sourceBadge) && (
-            <p className="text-xs text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+            <KindBadge kind={regulatoryKind(product)} />
+            {(form || sourceBadge) && (
+            <span>
               {form}
               {form && sourceBadge && " · "}
               {sourceBadge && (
@@ -175,8 +179,9 @@ export function ProductCard({
                   {sourceBadge.label}
                 </span>
               )}
-            </p>
-          )}
+            </span>
+            )}
+          </p>
         </div>
 
         {badges.length > 0 && <div className="flex flex-wrap gap-1">{badges.slice(0, 2)}</div>}

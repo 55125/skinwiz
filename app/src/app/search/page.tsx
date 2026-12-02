@@ -258,7 +258,7 @@ function RxResults({ rows }: { rows: RxProduct[] }) {
         </h2>
         <p className="text-sm text-muted-foreground">
           What the FDA label says. These need a prescription: ask your dermatologist.{" "}
-          <Link href="/rx" className="font-medium text-brand hover:underline">Browse all prescription medicines →</Link>
+          <Link href="/rx/catalog" className="font-medium text-brand hover:underline">Browse all prescription medicines →</Link>
         </p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">

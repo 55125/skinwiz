@@ -640,6 +640,37 @@ def _skip_shopify_product(product_json: dict) -> bool:
     return bool(_BUNDLE_TYPE_WORDS.search(product_json.get("product_type") or ""))
 
 
+# Store handles that re-list a product sold elsewhere on the same store: a
+# free-gift or "-copy" duplicate (COSRX, SKIN1004) or an Amazon-only listing
+# that reuses one barcode for every product (Torriden). Found 2026-12-02 as
+# rows sharing an id in brand_direct_catalog.csv.
+_PROMO_HANDLE = re.compile(r"(?:^|-)(?:free-gift|gift|copy)(?:-|$)|^amazon-|^\d+-free-gift", re.IGNORECASE)
+
+
+def _promo_listing(url: str) -> bool:
+    handle = url.rstrip("/").rsplit("/", 1)[-1]
+    return bool(_PROMO_HANDLE.search(handle))
+
+
+def dedupe_by_id(rows: list[dict]) -> list[dict]:
+    """One row per product id. The seed keeps only the first row with an id,
+    so a duplicate is never shown; this keeps the canonical listing instead of
+    whichever came first: a non-promo handle, then a full size over a travel
+    size, then the first seen."""
+    def rank(row: dict) -> tuple[int, int]:
+        url = row.get("source_url") or ""
+        title = row.get("brand_name") or ""
+        return (_promo_listing(url), bool(re.search(r"\b(?:travel|mini|sample)\b", title + " " + url, re.IGNORECASE)))
+
+    best: dict[str, int] = {}
+    for i, row in enumerate(rows):
+        pid = row.get("product_ndc") or ""
+        if pid not in best or rank(row) < rank(rows[best[pid]]):
+            best[pid] = i
+    keep = set(best.values())
+    return [row for i, row in enumerate(rows) if i in keep]
+
+
 def _looks_like_multi_formula(text: str) -> bool:
     """A leading Water/Aqua right after sentence punctuation more than once
     means several formulas were concatenated (a kit). Anchored to the start
@@ -1199,6 +1230,10 @@ def main() -> None:
         "package_ndcs", "purpose_text", "indications_and_usage", "inactive_ingredient_text",
         "spl_set_id", "effective_time", "source", "verified", "source_url", "image_url",
     ]
+    before = len(rows)
+    rows = dedupe_by_id(rows)
+    if len(rows) < before:
+        print(f"  dropped {before - len(rows)} duplicate listings of a product already crawled", file=sys.stderr)
     with open("output/brand_direct_catalog.csv", "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()

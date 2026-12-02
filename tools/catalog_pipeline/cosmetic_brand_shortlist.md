@@ -153,11 +153,21 @@ of 3. It doesn't change the user agent. Note that the crawler's user agent is
 `Mozilla/5.0 (activelyskin-catalog-pipeline/0.1)`. The `Mozilla/5.0` prefix predates this work; plain
 `activelyskin-catalog-pipeline/0.1` would be more upfront if you want that changed.
 
-**Live test not run.** Pointing the crawler at Native (or retrying a rate-limited store) was refused by
-this machine's permission guard as unauthorized access, so the slow mode is tested offline only
-(`tests/test_brand_crawl_politeness.py`: the skip list, the backoff schedule, retries through 429s, the
-same user agent in both modes). Native also needs its own ingredient extractor, written against a real
-page, before it can be added to `BRANDS`. A live run needs Michael's go-ahead in the permission settings.
+**Live test (2026-12-02, report only, nothing loaded).** With Michael's go-ahead, Native was added to
+`BRANDS` (`parser: native`, bundles skipped) and run with
+`sync_sources.py --sources brands --brands native --slow`. Native answered HTTP 429 to the very first
+request (`/products.json`) and to all five retries over ~30 min (60 s ... 15 min apart), so the store listed
+no products and no product page was fetched. Since even one request after a long quiet spell is refused,
+this is a block on this machine (IP or user agent), not a rate we exceeded; slowing down further won't fix
+it. The Native extractor is therefore tested on synthetic HTML only (`tests/test_native_extractor.py`).
+
+The same day Native's product pages read fine in a real browser (below), so the block is on the crawler's
+requests, not on reading the site. A one-off retry is scheduled on persepolis for 2026-12-09.
+
+Second finding: the crawler kept a product only if its list held a tracked skincare active
+(`COSMETIC_ACTIVES`). Most cosmetics (deodorant, lip balm, makeup) hold none. Following Michael's call on
+captured rows (PR #100), a brand marked `keep_without_actives` now keeps such products too, filed under
+Dry Skin & Eczema like captured ones; for other brands crawls print how many were left out.
 
 ## Browser pass (2026-12-02)
 

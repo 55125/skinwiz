@@ -71,6 +71,50 @@ except ImportError:
     Image = None  # resizing becomes a no-op below; see requirements.txt
 
 SLEEP = 0.4
+
+# Slow mode (--slow, or set_slow_mode()): for stores that answer HTTP 429. At
+# most one request every SLOW_INTERVAL seconds, and a 429 waits for its
+# Retry-After header or SLOW_BACKOFF * 2**attempt seconds (capped), with more
+# retries. It only waits longer; it never changes how the crawler identifies
+# itself.
+SLOW_INTERVAL = 15.0
+SLOW_BACKOFF = 60.0
+SLOW_BACKOFF_CAP = 900.0
+SLOW_RETRIES = 6
+_slow = False
+_last_request = 0.0
+
+
+def set_slow_mode(on: bool = True) -> None:
+    global _slow
+    _slow = on
+
+
+def _throttle() -> None:
+    """In slow mode, keep requests at least SLOW_INTERVAL seconds apart."""
+    global _last_request
+    if _slow:
+        wait = _last_request + SLOW_INTERVAL - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+    _last_request = time.monotonic()
+
+
+def _retry_wait(exc: urllib.error.HTTPError, attempt: int) -> float:
+    """Seconds to wait after a failed request: a 429 honours a numeric
+    Retry-After, otherwise backs off (long in slow mode)."""
+    if exc.code == 429:
+        retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+        floor = min(SLOW_BACKOFF * 2 ** attempt, SLOW_BACKOFF_CAP) if _slow else 20 * (attempt + 1)
+        return max(float(retry_after) if retry_after.strip().isdigit() else 0, floor)
+    return 1.5 * (attempt + 1)
+
+
+def terms_forbid_scraping(brand: dict) -> bool:
+    """A brand whose own terms of use forbid scraping or crawling (checked
+    2026-12-02, tools/catalog_pipeline/cosmetic_brand_shortlist.md). Its
+    existing rows stay; the crawler no longer visits its site."""
+    return bool(brand.get("terms_forbid_scraping"))
 # A real ingredient list is at most a few hundred words. Guards against the
 # exact bug found while building this: a boundary regex that (on some pages
 # only) matched 50,000+ characters of unrelated page content instead of the
@@ -99,6 +143,7 @@ MAX_IMAGE_DIMENSION = 1000
 
 BRANDS = {
     "the_ordinary": {
+        "terms_forbid_scraping": "2026-12-02",
         "brand_name": "The Ordinary",
         "discovery": "sitemap",
         "sitemap_url": "https://theordinary.com/sitemap-en_US.xml",
@@ -143,6 +188,7 @@ BRANDS = {
         "parser": "cerave",
     },
     "naturium": {
+        "terms_forbid_scraping": "2026-12-02",
         "brand_name": "Naturium",
         "discovery": "shopify",
         "shop_domain": "naturium.com",
@@ -180,6 +226,7 @@ BRANDS = {
         "sleep": 1.5,
     },
     "round_lab": {
+        "terms_forbid_scraping": "2026-12-02",
         "brand_name": "Round Lab",
         "discovery": "shopify",
         "shop_domain": "roundlab.com",
@@ -188,6 +235,7 @@ BRANDS = {
         "sleep": 1.5,
     },
     "skin1004": {
+        "terms_forbid_scraping": "2026-12-02",
         "brand_name": "SKIN1004",
         "discovery": "shopify",
         "shop_domain": "www.skin1004.com",
@@ -212,6 +260,7 @@ BRANDS = {
         "sleep": 1.5,
     },
     "tatcha": {
+        "terms_forbid_scraping": "2026-12-02",
         "brand_name": "Tatcha",
         "discovery": "shopify",
         "shop_domain": "tatcha.com",
@@ -220,6 +269,7 @@ BRANDS = {
         "sleep": 1.5,
     },
     "torriden": {
+        "terms_forbid_scraping": "2026-12-02",
         "brand_name": "Torriden",
         "discovery": "shopify",
         "shop_domain": "torriden.us",
@@ -332,7 +382,10 @@ COSMETIC_ACTIVES = {
 
 
 def _get(url: str, retries: int = 3) -> str | None:
+    if _slow:
+        retries = max(retries, SLOW_RETRIES)
     for attempt in range(retries):
+        _throttle()
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (activelyskin-catalog-pipeline/0.1)"})
             with urllib.request.urlopen(req, timeout=20) as resp:
@@ -342,13 +395,12 @@ def _get(url: str, retries: int = 3) -> str | None:
                 return None
             if attempt == retries - 1:
                 return None
+            # Rate-limited (Skin1004 does this after a short burst): back off
+            # for real, honouring Retry-After when it's a plain number.
+            wait = _retry_wait(exc, attempt)
             if exc.code == 429:
-                # Rate-limited (Skin1004 does this after a short burst): back
-                # off for real, honouring Retry-After when it's a plain number.
-                retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
-                time.sleep(max(float(retry_after) if retry_after.isdigit() else 0, 20 * (attempt + 1)))
-            else:
-                time.sleep(1.5 * (attempt + 1))
+                print(f"  HTTP 429 for {url}; waiting {wait:.0f}s", file=sys.stderr)
+            time.sleep(wait)
         except Exception:
             if attempt == retries - 1:
                 return None
@@ -357,7 +409,10 @@ def _get(url: str, retries: int = 3) -> str | None:
 
 
 def _get_bytes(url: str, retries: int = 3) -> bytes | None:
+    if _slow:
+        retries = max(retries, SLOW_RETRIES)
     for attempt in range(retries):
+        _throttle()
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (activelyskin-catalog-pipeline/0.1)"})
             with urllib.request.urlopen(req, timeout=20) as resp:
@@ -371,7 +426,7 @@ def _get_bytes(url: str, retries: int = 3) -> bytes | None:
                 return None
             if attempt == retries - 1:
                 return None
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(_retry_wait(exc, attempt))
         except Exception:
             if attempt == retries - 1:
                 return None
@@ -1109,9 +1164,15 @@ def main() -> None:
     if Image is None:
         print("WARNING: Pillow not installed -- images will NOT be resized (see requirements.txt). Run `pip install -r requirements.txt` in a venv first.", file=sys.stderr)
 
+    if "--slow" in sys.argv:
+        set_slow_mode()
+
     rows: list[dict] = []
 
     for key, brand in BRANDS.items():
+        if terms_forbid_scraping(brand):
+            print(f"Skipping {brand['brand_name']}: its terms of use forbid scraping (see cosmetic_brand_shortlist.md)", file=sys.stderr)
+            continue
         if brand["discovery"] == "shopify":
             extractor = SHOPIFY_EXTRACTORS[brand["parser"]]
             print(f"Fetching Shopify catalog for {brand['brand_name']}...", file=sys.stderr)

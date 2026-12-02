@@ -16,6 +16,8 @@ function footerLinks() {
       links: [
         ...CONCERN_DEFINITIONS.map((c) => ({ href: `/concern/${c.id}`, label: c.name })),
         { href: "/browse", label: "All products" },
+        { href: "/products", label: "Shop by product type" },
+        { href: "/brands", label: "Brands A to Z" },
         { href: "/guide/hsa-fsa-eligible", label: "HSA/FSA-eligible skincare" },
         { href: "/guide/kids", label: "Children's skin" },
       ],

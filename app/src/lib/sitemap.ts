@@ -12,8 +12,11 @@ import { ALLERGEN_GROUPS, CONTACT_ALLERGENS } from "@/db/contact-allergens";
 import { getEquivalenceGroups } from "@/lib/otc-index";
 import { FEATURES } from "@/lib/feature-flags";
 import { ttlCache } from "@/lib/ttl-cache";
+import { PRODUCT_TYPES } from "@/lib/product-types";
+import { listBrands } from "@/lib/catalog-index";
+import { listRxProducts } from "@/lib/rx-catalog";
 
-const STATIC_PAGES = ["/browse", "/ingredients", "/allergens", "/same", "/guide/hsa-fsa-eligible", "/routines", "/check", "/reactions", "/about", "/connect", "/for-clinicians", "/clinic-tools", "/contact", "/privacy", "/terms", "/accessibility"];
+const STATIC_PAGES = ["/browse", "/products", "/brands", "/ingredients", "/allergens", "/same", "/guide/hsa-fsa-eligible", "/routines", "/check", "/reactions", "/about", "/connect", "/for-clinicians", "/clinic-tools", "/contact", "/privacy", "/terms", "/accessibility"];
 
 // The sitemap is split by page type (app/sitemap.xml is the index, each part
 // is app/sitemaps/sitemap.ts), so Search Console reports indexing per type.
@@ -76,8 +79,9 @@ export function buildSitemapPart(part: SitemapPart): MetadataRoute.Sitemap {
 }
 
 function pagesPart(): MetadataRoute.Sitemap {
-  // Never the hidden prescription concern; no /rx, /clinicians or /h URLs
-  // either (the Rx pages are noindex for now, handouts are private).
+  // Never the hidden prescription concern; no /clinicians or /h URLs
+  // (handouts are private). The /rx pages are listed once FEATURE_RX_CATALOG
+  // is on (Michael, 2026-12-02: indexable, not hidden from Google).
   const concernRows = db.select({ id: concerns.id }).from(concerns).where(ne(concerns.id, RX_CONCERN_ID)).all();
   const SITE_URL = siteUrl();
 
@@ -86,6 +90,17 @@ function pagesPart(): MetadataRoute.Sitemap {
     ...STATIC_PAGES.map((path) => ({ url: `${SITE_URL}${path}`, changeFrequency: "weekly" as const, priority: 0.7 })),
     // Gated clinical content: listed only once it's switched on.
     ...(FEATURES.PREGNANCY_MODE ? [{ url: `${SITE_URL}/guide/pregnancy-breastfeeding`, changeFrequency: "monthly" as const, priority: 0.7 }] : []),
+    ...PRODUCT_TYPES.map((t) => ({ url: `${SITE_URL}/products/${t.id}`, changeFrequency: "weekly" as const, priority: 0.8 })),
+    ...listBrands().map((b) => ({ url: `${SITE_URL}/brand/${b.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...(FEATURES.RX_CATALOG
+      ? [
+          { url: `${SITE_URL}/rx`, changeFrequency: "weekly" as const, priority: 0.7 },
+          { url: `${SITE_URL}/rx/catalog`, changeFrequency: "weekly" as const, priority: 0.6 },
+          ...listRxProducts()
+            .filter((r) => !r.canonicalId)
+            .map((r) => ({ url: `${SITE_URL}/rx/${encodeURIComponent(r.id)}`, changeFrequency: "monthly" as const, priority: 0.4 })),
+        ]
+      : []),
     ...concernRows.map((c) => ({
       url: `${SITE_URL}/concern/${c.id}`,
       changeFrequency: "daily" as const,

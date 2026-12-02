@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { otcLinkForRxGroup } from "@/lib/rx-crosslinks";
 import { notFound } from "next/navigation";
 import { AlertOctagon, ChevronLeft, ExternalLink, Info, Stethoscope } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,8 +20,8 @@ import { DAILYMED_IMAGE_CAPTION, isDailymedImageUrl, productImageAlt, thumbnailU
 // Prescription reference page: what the FDA label says, never a
 // recommendation. Open to anyone with the link, a search or a barcode while
 // FEATURE_RX_CATALOG is on (lib/clinicians.ts canViewRxPage; 404 otherwise);
-// so is the /rx browse. Noindex, no
-// JSON-LD, no affiliate or buy link -- only a plain "check prices" search.
+// so is the /rx browse. Indexable once the flag is on (Michael, 2026-12-02),
+// no JSON-LD, no affiliate or buy link -- only a plain "check prices" search.
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: `${rxDisplayName(p)} (prescription)`,
     description: `What ${p.genericName ?? p.brandName} is and how its FDA label says it's used. Prescription only: ask your dermatologist.`,
-    robots: { index: false, follow: false },
+    alternates: { canonical: `/rx/${encodeURIComponent(p.id)}` },
   };
 }
 
@@ -43,6 +44,7 @@ export default async function RxProductPage({ params }: { params: Promise<{ id: 
   const potency = p.steroidPotencyClass as PotencyClass | null;
   const packages = p.packageDescription ? innermostPackage(p.packageDescription) : null;
   const generic = p.genericName ?? p.brandName;
+  const otc = otcLinkForRxGroup(p.rxGroup);
   // Other strengths and forms of the same generic, one link each.
   const siblings = new Map<string, { id: string; name: string }>();
   const all = listRxProducts();
@@ -67,7 +69,7 @@ export default async function RxProductPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-10">
-      <Link href="/rx" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/rx/catalog" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ChevronLeft className="h-4 w-4" /> Prescription medicines
       </Link>
 
@@ -222,6 +224,14 @@ export default async function RxProductPage({ params }: { params: Promise<{ id: 
         )}
         . Sections are shortened for length. Never start, stop or change a prescription medicine without your prescriber.
       </p>
+      {otc && (
+        <p className="rounded-2xl border bg-card px-4 py-3 text-sm">
+          Over the counter:{" "}
+          <Link href={otc.href} className="font-medium text-brand hover:underline">
+            {otc.label} →
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

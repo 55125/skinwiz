@@ -1,188 +1,145 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { Info } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import { ArrowRight, Info, Search, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { listRxProducts, rxVehicleMap } from "@/lib/rx-catalog";
-import { allergenLabel } from "@/db/contact-allergens";
-import { browseMedicines, type BrowseMedicine } from "@/lib/rx-browse";
-import { formWord } from "@/lib/vehicle-finder";
+import { listRxProducts } from "@/lib/rx-catalog";
+import { browseMedicines } from "@/lib/rx-browse";
 import { RX_GROUPS } from "@/db/rx";
-import { POTENCY_LABEL, ROMAN, type PotencyClass } from "@/db/steroid-potency";
 import { canViewRxPage } from "@/lib/clinicians";
 
 // Flag read per request (a static page would bake in the build-time value).
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Prescription skin medicines",
-  description: "Browse prescription skin medicines by what they are: strengths, vehicles and brands from each FDA label. Reference only: ask your dermatologist.",
-  robots: { index: false, follow: false },
+  title: "What your dermatologist might prescribe",
+  description:
+    "When over-the-counter skincare isn't enough: the prescription skin medicines a dermatologist might consider, from each FDA label. Reference only, nothing sold.",
+  alternates: { canonical: "/rx" },
 };
 
 type Search = { q?: string; g?: string; f?: string; p?: string };
 
-// Prescription browse, by medicine (lib/rx-browse.ts), open to everyone while
-// FEATURE_RX_CATALOG is on, like the /rx/[id] pages it links to. Noindex,
-// not in the sitemap or the main nav, never mixed into /browse: reached from
-// the "Prescription medicines" section of /search, an /rx page's back link
-// and the clinic tools. No prices, photos, scores or buy links.
-export default async function RxIndexPage({ searchParams }: { searchParams: Promise<Search> }) {
+// The prescription landing page, open to everyone while FEATURE_RX_CATALOG is
+// on (404 otherwise). Tools first, the full list one click behind: it answers
+// "what might my dermatologist prescribe?" without reading like a shop. The
+// catalog itself is /rx/catalog; old /rx?g=... filter links go there.
+export default async function RxLandingPage({ searchParams }: { searchParams: Promise<Search> }) {
   if (!canViewRxPage()) notFound();
   const s = await searchParams;
-  const vehicles = rxVehicleMap();
-  const rows = listRxProducts()
-    .filter((r) => !r.canonicalId)
-    .map((r) => ({ ...r, allergenHits: vehicles.get(r.id)?.allergenHits ?? null }));
-  const group = RX_GROUPS.some((g) => g.id === s.g) ? s.g : undefined;
-  const forms = [...new Set(rows.map((r) => formWord(r.dosageForm)))].sort();
-  const form = forms.includes(s.f ?? "") ? s.f : undefined;
-  const potency = Number(s.p) >= 1 && Number(s.p) <= 7 ? Number(s.p) : undefined;
-  const q = (s.q ?? "").slice(0, 60);
-  const meds = browseMedicines(rows, { group, form, potency, q });
-  const filtered = Boolean(group || form || potency || q.trim());
+  const qs = new URLSearchParams(Object.entries(s).filter(([, v]) => typeof v === "string" && v) as [string, string][]).toString();
+  if (qs) redirect(`/rx/catalog?${qs}`);
+
+  const meds = browseMedicines(listRxProducts().filter((r) => !r.canonicalId).map((r) => ({ ...r, allergenHits: null })), {});
+  const counts = new Map<string, number>();
+  const examples = new Map<string, string[]>();
+  for (const m of [...meds].sort((a, b) => b.labelers - a.labelers)) {
+    const g = m.rxGroup ?? "other";
+    counts.set(g, (counts.get(g) ?? 0) + 1);
+    // A few names per tile, from the catalog itself (most makers first).
+    examples.set(g, [...(examples.get(g) ?? []), m.name]);
+  }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-10">
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-10">
       <PageHeader
-        eyebrow="Reference"
-        title="Prescription skin medicines"
-        description="What each medicine is, the strengths and vehicles it comes in, and what its FDA label says. Prescription only: nothing here is sold or recommended, and whether one suits your skin is a decision for your dermatologist."
+        eyebrow="Prescriptions"
+        title="What your dermatologist might prescribe"
+        description="When over-the-counter products haven't worked, these are the prescription medicines a dermatologist might consider. Facts from each FDA label: nothing here is sold or recommended, and whether one suits you is your prescriber's call."
       />
 
-      <form method="get" className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[1fr_repeat(3,10rem)_auto] sm:items-end">
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Medicine or brand</span>
-          <input name="q" defaultValue={q} placeholder="tretinoin, Retin-A, clobetasol…" className="h-10 w-full rounded-xl border bg-background px-3 text-sm" />
-        </label>
-        <Select label="Group" name="g" value={group} options={RX_GROUPS.map((g) => [g.id, g.label])} />
-        <Select label="Vehicle" name="f" value={form} options={forms.map((f) => [f, f])} />
-        <Select label="Steroid potency" name="p" value={potency ? String(potency) : undefined} options={([1, 2, 3, 4, 5, 6, 7] as PotencyClass[]).map((c) => [String(c), POTENCY_LABEL[c]])} />
-        <Button type="submit" className="rounded-full">Show</Button>
-      </form>
+      <section className="grid gap-4 md:grid-cols-2" aria-label="Tools">
+        <ToolCard
+          href="/reactions"
+          icon={<Search className="h-5 w-5" aria-hidden />}
+          title="Reaction Detective"
+          body="Reacted to a product? List what you used and see which ingredient is the likely suspect, ready to show your dermatologist."
+          cta="Find the culprit"
+        />
+        <ToolCard
+          href="/clinic-tools/vehicle-finder"
+          icon={<ShieldCheck className="h-5 w-5" aria-hidden />}
+          title="Allergy-safe prescription finder"
+          body="Allergic to something in a cream's base? See which prescription versions leave it out, maker by maker, from their FDA labels."
+          cta="Check a prescription"
+        />
+      </section>
 
-      <p className="flex gap-2 text-sm text-muted-foreground">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+      <section className="space-y-3" aria-labelledby="by-group">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="by-group" className="text-lg font-semibold">
+            Prescription medicines by type
+          </h2>
+          <Link href="/rx/catalog" className="text-sm font-medium text-brand hover:underline">
+            Every prescription medicine ({meds.length}) →
+          </Link>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {RX_GROUPS.filter((g) => counts.get(g.id)).map((g) => (
+            <li key={g.id}>
+              <Link
+                href={`/rx/catalog?g=${g.id}`}
+                className="flex h-full flex-col gap-1 rounded-2xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg hover:shadow-brand/5"
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold">{g.label}</span>
+                  <span className="text-sm tabular-nums text-muted-foreground">{counts.get(g.id)}</span>
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {examples.get(g.id)!.slice(0, 3).join(", ")}
+                  {examples.get(g.id)!.length > 3 && "…"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-2 rounded-2xl border bg-muted/40 p-5" aria-labelledby="otc-first">
+        <h2 id="otc-first" className="text-lg font-semibold">
+          Trying over the counter first?
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Many of these have an OTC cousin at a lower strength: adapalene 0.1%, hydrocortisone 1%, ketoconazole 1%, benzoyl peroxide.
+        </p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {[
+            ["/concern/acne", "Acne"],
+            ["/concern/dry-skin-eczema", "Dry skin & eczema"],
+            ["/concern/itch-relief", "Itch relief"],
+            ["/concern/antifungal", "Antifungal"],
+            ["/concern/dandruff-seb-derm", "Dandruff"],
+          ].map(([href, label]) => (
+            <Link key={href} href={href} className="font-medium text-brand hover:underline">
+              {label} →
+            </Link>
+          ))}
+        </p>
+      </section>
+
+      <p className="flex gap-2 text-xs text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <span>
-          {meds.length} medicine{meds.length === 1 ? "" : "s"}
-          {filtered && (
-            <>
-              {" "}
-              ·{" "}
-              <Link href="/rx" className="font-medium text-brand hover:underline">clear filters</Link>
-            </>
-          )}
-          . Each strength opens its FDA label summary. Steroids are listed strongest first (US classes I to VII). Prescribing around a patch-test result?{" "}
-          <Link href="/clinic-tools/vehicle-finder" className="font-medium text-brand hover:underline">Prescribe-safe finder →</Link>
+          Reference information from FDA labels, not medical advice. Only a prescriber can decide whether a prescription medicine is right for you. Never start, stop or change one
+          without them.
         </span>
       </p>
-
-      {RX_GROUPS.map((g) => {
-        const items = meds.filter((m) => m.rxGroup === g.id);
-        if (items.length === 0) return null;
-        return (
-          <section key={g.id} className="space-y-3" aria-labelledby={`g-${g.id}`}>
-            <h2 id={`g-${g.id}`} className="text-xl font-semibold">
-              {g.label} <span className="text-sm font-normal text-muted-foreground">{items.length}</span>
-            </h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {items.map((m) => (
-                <MedicineCard key={m.key} m={m} />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-
-      {meds.length === 0 && <p className="text-sm text-muted-foreground">No prescription medicine matches. Try fewer filters.</p>}
     </div>
   );
 }
 
-const MAX_CHIPS = 12;
-
-function MedicineCard({ m }: { m: BrowseMedicine }) {
-  const shown = m.variants.slice(0, MAX_CHIPS);
-  return (
-    <li className="space-y-3 rounded-2xl border bg-card p-4">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold">{m.name}</span>
-          {m.potency && (
-            <Badge variant="outline">
-              Class {ROMAN[m.potency[0] as PotencyClass]}
-              {m.potency[1] !== m.potency[0] && `–${ROMAN[m.potency[1] as PotencyClass]}`}
-            </Badge>
-          )}
-          {m.informationalOnly && <Badge variant="outline">iPLEDGE program</Badge>}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {m.forms.join(", ")} · {m.labelers} labeler{m.labelers === 1 ? "" : "s"}
-          {m.brands.length > 0 && ` · brand${m.brands.length === 1 ? "" : "s"}: ${m.brands.slice(0, 4).join(", ")}${m.brands.length > 4 ? "…" : ""}`}
-        </p>
-        {m.varies.length > 0 && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
-            Inactive ingredients vary by maker: some versions list {listNames(m.varies.map((id) => (allergenLabel(id) ?? id).replace(/^./, (c) => c.toLowerCase())))}, others don&apos;t.
-            Strengths marked * differ; open one to compare makers.
-          </p>
-        )}
-      </div>
-      <ul className="flex flex-wrap gap-1.5">
-        {shown.map((v) => (
-          <li key={v.id}>
-            <Chip v={v} />
-          </li>
-        ))}
-      </ul>
-      {m.variants.length > MAX_CHIPS && (
-        <details>
-          <summary className="cursor-pointer text-xs text-muted-foreground">{m.variants.length - MAX_CHIPS} more strengths and vehicles</summary>
-          <ul className="flex flex-wrap gap-1.5 pt-2">
-            {m.variants.slice(MAX_CHIPS).map((v) => (
-              <li key={v.id}>
-                <Chip v={v} />
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </li>
-  );
-}
-
-function Chip({ v }: { v: BrowseMedicine["variants"][number] }) {
+function ToolCard({ href, icon, title, body, cta }: { href: string; icon: React.ReactNode; title: string; body: string; cta: string }) {
   return (
     <Link
-      href={`/rx/${encodeURIComponent(v.id)}${v.varies.length ? "#makers" : ""}`}
-      className="inline-block rounded-full border px-2.5 py-0.5 text-xs hover:border-brand/50 hover:text-brand"
-      title={[v.potency ? POTENCY_LABEL[v.potency as PotencyClass] : "", v.varies.length ? "Inactive ingredients differ between makers" : ""].filter(Boolean).join(". ") || undefined}
+      href={href}
+      className="group flex flex-col gap-3 rounded-2xl border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg hover:shadow-brand/5"
     >
-      {v.label}
-      {v.varies.length > 0 && <span aria-label="inactive ingredients differ between makers">*</span>}
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-foreground">{icon}</span>
+      <span className="text-lg font-semibold">{title}</span>
+      <span className="text-sm text-muted-foreground">{body}</span>
+      <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-brand">
+        {cta} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+      </span>
     </Link>
   );
-}
-
-function Select({ label, name, value, options }: { label: string; name: string; value?: string; options: [string, string][] }) {
-  return (
-    <label className="space-y-1 text-sm">
-      <span className="font-medium">{label}</span>
-      <select name={name} defaultValue={value ?? ""} className="h-10 w-full rounded-xl border bg-background px-3 text-sm">
-        <option value="">Any</option>
-        {options.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function listNames(names: string[]): string {
-  const shown = names.slice(0, 3);
-  const more = names.length - shown.length;
-  return more > 0 ? `${shown.join(", ")} and ${more} more` : shown.length > 1 ? `${shown.slice(0, -1).join(", ")} or ${shown.at(-1)}` : shown[0];
 }

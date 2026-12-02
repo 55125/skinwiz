@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { rxLinkForConcern } from "@/lib/rx-crosslinks";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product-grid";
@@ -110,6 +111,7 @@ export default async function ConcernPage({
     return `/concern/${slug}${q ? `?${q}` : ""}`;
   };
   const escalation = FEATURES.ESCALATION_GUIDANCE ? escalationFor(slug) : undefined;
+  const rxLink = FEATURES.RX_CATALOG ? rxLinkForConcern(slug) : null;
   const originCounts = browseOriginCounts(listFilters);
   const filterCount = [active, origin, strengthPick ? "s" : undefined, pregnancyHide ? "p" : undefined].filter(Boolean).length + freeFromIds.length;
 
@@ -159,6 +161,19 @@ export default async function ConcernPage({
         </div>
       ) : (
         <RedFlagBanner />
+      )}
+
+      {rxLink && (
+        <Link
+          href={rxLink.href}
+          className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 text-sm transition-colors hover:border-brand/40"
+        >
+          <span>
+            <span className="font-medium">When OTC isn&apos;t enough:</span>{" "}
+            <span className="text-muted-foreground">what your dermatologist might prescribe ({rxLink.label})</span>
+          </span>
+          <span className="shrink-0 font-medium text-brand">See →</span>
+        </Link>
       )}
 
       <FilteredListing filters={filters} filterCount={filterCount}>

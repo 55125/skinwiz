@@ -142,10 +142,10 @@ Dive-In Serum), from non-US packs. So nothing was swapped. The rows stay as they
 keep them frozen (no refresh), list them from two agreeing ingredient databases (the `third_party` tier,
 one product at a time, and those databases have their own terms), or remove them.
 
-Also found: 7 different Torriden products share the id `S_8809504741653` (Hyaluronic Acid Serum, Dive-In
-Serum, Soothing Cream, three Cellmazing collagen products), and 6 other ids appear twice in
-`brand_direct_catalog.csv` (`113020170`, `113021169`, `113021198`, `40000`, `40014`, `USSKC011`). Only
-one row per id can survive the seed, so some of these products are missing on the site today.
+Also found: 7 product ids appeared on more than one row in `brand_direct_catalog.csv` (19 rows). Each
+duplicate was another store listing of a product we already have (COSRX free-gift and `-copy` pages,
+First Aid Beauty sizes, a SKIN1004 copy, six Torriden Amazon pages reusing one barcode), so nothing was
+missing from the site. #99 drops the 12 extra rows and makes the builder keep the canonical listing.
 
 **Slow mode** (`--slow` on either script, or `set_slow_mode()`): at most one request every 15 s, and a 429
 waits for a numeric Retry-After, otherwise 60 s, 120 s, 240 s ... capped at 15 min, with 6 tries instead

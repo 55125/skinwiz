@@ -46,6 +46,8 @@ export const IMPORT_CODES: readonly string[] = [
   "dimethyl-oxazolidine", "ethylbicyclooxazolidine", "polyoxymethylene-urea", "tris-nitro",
   // 2026-10-12: more essential oils that can hide behind "fragrance"
   "rose-oil", "geranium-oil", "turpentine",
+  // 2026-12-02: MDCS Custom panel allergens
+  "glutaral", "bha", "triethanolamine", "polysorbate-80", "isopropyl-myristate", "fusidic-acid", "benzoyl-peroxide",
 ];
 
 const CODE_INDEX = new Map(IMPORT_CODES.map((id, i) => [id, i]));

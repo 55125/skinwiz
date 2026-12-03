@@ -101,6 +101,7 @@ import { formatPerUnit, sortByUnitPrice, storeBrandSavings, type LivePrice } fro
 import { PriceList, StoreBrandSavingsNote } from "@/components/price-list";
 import { QuickBuyRow } from "@/components/quick-buy-row";
 import { quickBuyLinks } from "@/lib/quick-buy";
+import { ShareButton } from "@/components/share-button";
 
 // Crawlers and tools don't count as a "recently viewed" signal for price refreshes.
 const BOT_UA = /bot|crawl|spider|slurp|preview|fetch|curl|wget|python|headless|monitor/i;
@@ -541,6 +542,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               initialStatus={shelfEntry?.status ?? null}
               initialOpened={shelfEntry?.opened ?? false}
               inRegimen={regimenSlot !== null}
+            />
+
+            <ShareButton
+              path={`/product/${encodeURIComponent(getCanonicalProductId(product))}`}
+              card="product"
+              title={product.brandName}
+              text={`${product.brandName} on ${SITE_NAME}: what's in it and who it suits`}
             />
           </div>
 

@@ -9,6 +9,8 @@ import { PrintSheet, useOrigin } from "@/components/patch-test-issuer";
 import { avoidedIngredientName } from "@/lib/avoid-shared";
 import { getFreeFromCheck } from "@/db/ingredient-flags";
 import { IMPORT_CODES, buildImportPath } from "@/lib/avoid-import";
+import { tagShareUrl } from "@/lib/share-tag";
+import { sendEvent } from "@/components/analytics-beacon";
 
 const SHAREABLE = new Set(IMPORT_CODES);
 
@@ -24,7 +26,8 @@ export function ShareAvoidList({ ids, notOnLabel = [] }: { ids: string[]; notOnL
   const left = ids.filter((id) => !SHAREABLE.has(id));
   if (shareable.length === 0) return null;
 
-  const url = `${origin}${buildImportPath([...shareable, ...notOnLabel])}`;
+  // Tagged so visits from shared lists count under Share on the growth scorecard (lib/share-tag.ts).
+  const url = origin ? tagShareUrl(`${origin}${buildImportPath([...shareable, ...notOnLabel])}`, "avoid-list") : "";
   const ready = origin !== "";
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
@@ -55,7 +58,10 @@ export function ShareAvoidList({ ids, notOnLabel = [] }: { ids: string[]; notOnL
                 <Button
                   type="button"
                   className="rounded-full"
-                  onClick={() => navigator.share({ title: "My allergen list", url }).catch(() => {})}
+                  onClick={() => {
+                    sendEvent({ kind: "tool", tool: "share:avoid-list" });
+                    navigator.share({ title: "My allergen list", url }).catch(() => {});
+                  }}
                 >
                   <Share2 className="h-4 w-4" /> Share
                 </Button>
@@ -65,6 +71,7 @@ export function ShareAvoidList({ ids, notOnLabel = [] }: { ids: string[]; notOnL
                 variant={canShare ? "outline" : "default"}
                 className="rounded-full"
                 onClick={async () => {
+                  sendEvent({ kind: "tool", tool: "share:avoid-list" });
                   await navigator.clipboard?.writeText(url).catch(() => {});
                   setCopied(true);
                 }}

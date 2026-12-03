@@ -23,3 +23,12 @@ test("tagClinicUrl adds the clinic tags and keeps the rest", () => {
   assert.equal(tagClinicUrl("https://activelyskin.com/h/abc", null, "qr-handout"), "https://activelyskin.com/h/abc");
   assert.equal(tagClinicUrl("not a url", "smith-derm", "x"), "not a url");
 });
+
+test("tagShareUrl marks a link as shared from a card", async () => {
+  const { tagShareUrl } = await import("./share-tag");
+  assert.equal(
+    tagShareUrl("https://activelyskin.com/product/abc?utm_source=clinic&utm_campaign=x", "product"),
+    "https://activelyskin.com/product/abc?utm_source=share&utm_medium=product",
+  );
+  assert.equal(tagShareUrl("/relative", "product"), "/relative");
+});

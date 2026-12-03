@@ -6,6 +6,7 @@ import { ReactionBuilder } from "@/components/reaction-builder";
 import { AvoidToggleButton } from "@/components/avoid-toggle-button";
 import { PrintButton } from "@/components/print-button";
 import { CopyTextButton } from "@/components/copy-text-button";
+import { ShareButton } from "@/components/share-button";
 import { QrCode } from "@/components/qr-code";
 import { Badge } from "@/components/ui/badge";
 import { readAvoidIds } from "@/lib/avoid";
@@ -146,6 +147,13 @@ export default async function ReactionsPage({ searchParams }: { searchParams: Pr
               <div className="flex flex-wrap gap-2 print:hidden">
                 <PrintButton label="Print this sheet" track="reactions:print" />
                 <CopyTextButton text={reviewUrl} label="Copy link for my dermatologist" copiedLabel="Link copied" />
+                <ShareButton
+                  path={`/reactions${detectiveQuery(reacted.map((p) => p.id), fine.map((p) => p.id))}`}
+                  card="reaction-detective"
+                  title="My Reaction Detective results"
+                  text="The ingredients my reactions have in common"
+                  label="Share my results"
+                />
               </div>
             </div>
             <QrCode value={reviewUrl} className="h-32 w-32 shrink-0 rounded-lg border bg-white p-1" title="QR code for your dermatologist" />

@@ -26,7 +26,8 @@ export function loadComparable(id: string | undefined) {
 
 export type Loaded = NonNullable<ReturnType<typeof loadComparable>>;
 
-export function ProductComparison({ A, B }: { A: Loaded; B: Loaded }) {
+/** `hideHeader`: skip the two product cards when the page already shows its own. */
+export function ProductComparison({ A, B, hideHeader = false }: { A: Loaded; B: Loaded; hideHeader?: boolean }) {
   const aIds = new Set(A.ingredients.map((i) => i.ingredientId));
   const bIds = new Set(B.ingredients.map((i) => i.ingredientId));
   const shared = A.ingredients.filter((i) => bIds.has(i.ingredientId));
@@ -39,6 +40,7 @@ export function ProductComparison({ A, B }: { A: Loaded; B: Loaded }) {
   const cols = [A, B];
   return (
     <div className="space-y-8">
+      {!hideHeader && (
       <div className="grid gap-4 md:grid-cols-2">
         {cols.map((c) => {
           const src = dataSourceBadge(c.product.dataSource);
@@ -65,6 +67,7 @@ export function ProductComparison({ A, B }: { A: Loaded; B: Loaded }) {
           );
         })}
       </div>
+      )}
 
       {canCompareLists ? (
         <section className="space-y-3">

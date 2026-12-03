@@ -25,6 +25,9 @@ export type IngredientFacts = {
   allergens: ContactAllergen[];
   failedChecks: string[];
   regulatory: string[];
+  /** Short names of regulators that ban it (in some products), and of those reviewing or limiting it. */
+  bannedBy: string[];
+  reviewedBy: string[];
   pregnancy?: { level: string; note: string };
 };
 
@@ -50,6 +53,10 @@ export const ingredientFacts = ttlCache((id: string): IngredientFacts | null => 
   const regulatory = substancesForIngredient(id).flatMap((s) =>
     s.actions.map((a) => `${AUTHORITIES[a.authority].name}: ${KIND_LABEL[a.kind] ?? a.kind} (${a.scope.toLowerCase()})`),
   );
+  const actions = substancesForIngredient(id).flatMap((s) => s.actions);
+  const shorts = (pred: (k: string) => boolean) => [...new Set(actions.filter((a) => pred(a.kind)).map((a) => AUTHORITIES[a.authority].short))];
+  const bannedBy = shorts((k) => k.startsWith("ban"));
+  const reviewedBy = shorts((k) => !k.startsWith("ban") && k !== "local-ban").filter((x) => !bannedBy.includes(x));
   const preg = FEATURES.PREGNANCY_MODE ? pregnancyEntryFor(id)?.pregnancy : undefined;
   return {
     id,
@@ -62,6 +69,8 @@ export const ingredientFacts = ttlCache((id: string): IngredientFacts | null => 
     allergens,
     failedChecks: checksFailedByIngredient(names).map((c) => c.label),
     regulatory,
+    bannedBy,
+    reviewedBy,
     pregnancy: preg ? { level: preg.level, note: preg.note } : undefined,
   };
 });

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ExternalLink, Scale } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ExternalLink, Scale } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
-import { ProductComparison, loadComparable } from "@/components/product-comparison";
+import { ProductComparison, loadComparable, type Loaded } from "@/components/product-comparison";
+import { ACTIVE_DEFINITIONS } from "@/db/actives";
+import { getAllergen } from "@/db/contact-allergens";
+import { formatRange, MONOGRAPH_RANGES } from "@/db/monograph-ranges";
+import { formatPct } from "@/db/strength";
 import { breadcrumbLd } from "@/lib/seo";
 import { siteUrl } from "@/lib/site-url";
 import { SITE_NAME } from "@/lib/brand";
@@ -45,12 +49,19 @@ export default async function VersusPage({ params }: { params: Params }) {
   const base = siteUrl();
   const path = `/vs/${pair.slug}`;
   const title = versusTitle(pair);
-  const related = VERSUS_PAIRS.filter(
-    (p) => p.slug !== pair.slug && p.kind === pair.kind && [p.a, p.b].some((x) => x === pair.a || x === pair.b),
-  ).concat(VERSUS_PAIRS.filter((p) => p.slug !== pair.slug && p.decision === pair.decision && p.a !== pair.a && p.b !== pair.b));
+  const related = [
+    ...VERSUS_PAIRS.filter((p) => p.slug !== pair.slug && p.kind === pair.kind && [p.a, p.b].some((x) => x === pair.a || x === pair.b)),
+    ...VERSUS_PAIRS.filter((p) => p.slug !== pair.slug && p.decision === pair.decision),
+  ];
   const relatedUnique = [...new Map(related.map((p) => [p.slug, p])).values()].slice(0, 6);
 
-  let body: React.ReactNode;
+  // Above the fold: the verdict, then one short card per side. Everything
+  // else (the full fact table or ingredient comparison, sources) sits in one
+  // closed "More detail" panel: still on the page for search engines and AI
+  // assistants, out of the way for a shopper.
+  let glance: React.ReactNode;
+  let differences: React.ReactNode = null;
+  let detail: React.ReactNode;
   let labelSources: VersusSource[] = [];
   if (pair.kind === "product") {
     const A = loadComparable(pair.a);
@@ -63,31 +74,31 @@ export default async function VersusPage({ params }: { params: Params }) {
         url: `https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=${x.product.splSetId}`,
       }));
     const live = getLivePrices(new Map([A, B].map((x) => [x.product.id, [x.product.id]])));
-    const pa = live.get(A.product.id);
-    const pb = live.get(B.product.id);
-    body = (
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Side by side</h2>
-        {pa?.perUnit && pb?.perUnit && (
-          <p className="text-sm">
-            <span className="font-medium">Price per unit today:</span> {A.product.brandName} {formatPerUnit(pa.perUnit)}; {B.product.brandName}{" "}
-            {formatPerUnit(pb.perUnit)}.
-          </p>
-        )}
-        <ProductComparison A={A} B={B} />
-      </section>
+    glance = (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ProductCard name={pair.aName} x={A} perUnit={live.get(A.product.id)?.perUnit} />
+        <ProductCard name={pair.bName} x={B} perUnit={live.get(B.product.id)?.perUnit} />
+      </div>
     );
+    differences = <ProductDifferences pair={pair} A={A} B={B} />;
+    detail = <ProductComparison A={A} B={B} hideHeader />;
   } else {
     const fa = ingredientFacts(pair.a);
     const fb = ingredientFacts(pair.b);
     if (!fa || !fb) notFound();
-    body = <IngredientTable pair={pair} a={fa} b={fb} />;
+    glance = (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <IngredientCard name={pair.aName} f={fa} />
+        <IngredientCard name={pair.bName} f={fb} />
+      </div>
+    );
+    detail = <IngredientTable pair={pair} a={fa} b={fb} />;
   }
 
   const sources = [...pair.sources, ...labelSources];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:py-10">
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:py-10">
       <JsonLd
         data={breadcrumbLd(base, [
           ["Home", "/"],
@@ -135,37 +146,53 @@ export default async function VersusPage({ params }: { params: Params }) {
         {pair.either && <p className="leading-relaxed text-muted-foreground">{pair.either}</p>}
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">The same job, with each</h2>
-        <p className="max-w-3xl leading-relaxed">{pair.sameJob}</p>
-      </section>
-
-      {body}
-
-      <section className="space-y-3 rounded-2xl border bg-card p-5 text-sm sm:p-6">
-        <h2 className="text-base font-semibold">How we checked</h2>
-        <p className="leading-relaxed text-muted-foreground">
-          Prepared by the {SITE_NAME} team. Verdict and sources checked {formatDate(pair.checked)}. The table comes from our live catalog:{" "}
-          {pair.kind === "product"
-            ? "each product's FDA-listed label, including its full inactive ingredient list."
-            : "every product label we hold that lists the ingredient, plus the FDA OTC monograph limits and our contact allergen and regulatory lists."}{" "}
-          We haven&rsquo;t tested these products ourselves, and this page hasn&rsquo;t yet been reviewed by a dermatologist. It isn&rsquo;t medical
-          advice.
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">At a glance</h2>
+        {glance}
+        {differences}
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          <span className="font-medium text-foreground">How you use them:</span> {pair.sameJob}
         </p>
-        {sources.length > 0 && (
-          <ul className="space-y-1.5">
-            {sources.map((s) => (
-              <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-1 text-brand hover:underline">
-                  {s.label}
-                  <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
-                  <span className="sr-only"> (opens in new tab)</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
+
+      <details className="group rounded-2xl border bg-card">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-medium sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span>
+            More detail and sources
+            <span className="block text-sm font-normal text-muted-foreground">
+              {pair.kind === "product" ? "Full ingredient lists side by side" : "Strength limits, regulators and what each one is"}, plus how we checked
+            </span>
+          </span>
+          <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-6 border-t p-5 sm:p-6">
+          {detail}
+          <div className="space-y-3 text-sm">
+            <h3 className="font-semibold">How we checked</h3>
+            <p className="leading-relaxed text-muted-foreground">
+              Prepared by the {SITE_NAME} team. Verdict and sources checked {formatDate(pair.checked)}. The facts come from our live catalog:{" "}
+              {pair.kind === "product"
+                ? "each product's FDA-listed label, including its full inactive ingredient list."
+                : "every product label we hold that lists the ingredient, plus the FDA OTC monograph limits and our contact allergen and regulatory lists."}{" "}
+              We haven&rsquo;t tested these products ourselves, and this page hasn&rsquo;t yet been reviewed by a dermatologist. It isn&rsquo;t
+              medical advice.
+            </p>
+            {sources.length > 0 && (
+              <ul className="space-y-1.5">
+                {sources.map((s) => (
+                  <li key={s.url}>
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-1 text-brand hover:underline">
+                      {s.label}
+                      <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
+                      <span className="sr-only"> (opens in new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </details>
 
       {relatedUnique.length > 0 && (
         <section className="space-y-3">
@@ -181,6 +208,114 @@ export default async function VersusPage({ params }: { params: Params }) {
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+// One line per fact, a check for "good to know", a warning for a flag.
+function Fact({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2">
+      {ok ? (
+        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+      ) : (
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+      )}
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function IngredientCard({ name, f }: { name: string; f: IngredientFacts }) {
+  const range = MONOGRAPH_RANGES[f.id]?.[0];
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border bg-card p-5">
+      <h3 className="text-lg font-semibold">{name}</h3>
+      {f.use && <p className="text-sm leading-relaxed text-muted-foreground">{f.use}</p>}
+      <ul className="space-y-1.5 text-sm">
+        {range && (
+          <Fact ok>
+            OTC drug strength: {formatRange(range)}
+          </Fact>
+        )}
+        {f.allergens.length > 0 ? (
+          <Fact ok={false}>Known contact allergen</Fact>
+        ) : (
+          <Fact ok>Not a common contact allergen</Fact>
+        )}
+        {f.bannedBy.length > 0 ? (
+          <Fact ok={false}>Banned in some products by: {f.bannedBy.join(", ")}</Fact>
+        ) : f.reviewedBy.length > 0 ? (
+          <Fact ok={false}>Under review or limited by: {f.reviewedBy.join(", ")}</Fact>
+        ) : null}
+      </ul>
+      <Link
+        href={`/ingredient/${encodeURIComponent(f.id)}`}
+        className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium text-brand hover:underline"
+      >
+        See {f.products.toLocaleString()} products with it
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+    </div>
+  );
+}
+
+function activeLine(x: Loaded): string {
+  const strengths = x.product.strengths ?? {};
+  const parts = Object.entries(strengths).map(([id, pct]) => `${ACTIVE_DEFINITIONS.find((d) => d.id === id)?.canonicalName ?? id} ${formatPct(pct)}`);
+  return parts.length ? parts.join(", ") : (x.product.activeIngredientText ?? "Not listed");
+}
+
+function ProductCard({ name, x, perUnit }: { name: string; x: Loaded; perUnit?: Parameters<typeof formatPerUnit>[0] }) {
+  const hits = x.product.allergenHits;
+  const fragrance = hits?.includes("fragrance");
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border bg-card p-5">
+      <div>
+        <h3 className="text-lg font-semibold">{name}</h3>
+        {x.product.manufacturer && <p className="text-sm text-muted-foreground">{x.product.manufacturer}</p>}
+      </div>
+      <ul className="space-y-1.5 text-sm">
+        <Fact ok>Active: {activeLine(x)}</Fact>
+        {hits && (fragrance ? <Fact ok={false}>Contains fragrance</Fact> : <Fact ok>Fragrance-free</Fact>)}
+        {perUnit && <Fact ok>{formatPerUnit(perUnit)} today</Fact>}
+      </ul>
+      <Link
+        href={`/product/${encodeURIComponent(x.product.id)}`}
+        className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium text-brand hover:underline"
+      >
+        Product details
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+    </div>
+  );
+}
+
+// The contact allergens only one of the two lists, in words: the part of the
+// full comparison that usually decides it.
+function ProductDifferences({ pair, A, B }: { pair: VersusPair; A: Loaded; B: Loaded }) {
+  const ha = A.product.allergenHits;
+  const hb = B.product.allergenHits;
+  if (!ha || !hb) return null;
+  const names = (ids: string[]) => ids.map((id) => getAllergen(id)?.name ?? id);
+  const onlyA = names(ha.filter((id) => !hb.includes(id)));
+  const onlyB = names(hb.filter((id) => !ha.includes(id)));
+  const both = names(ha.filter((id) => hb.includes(id)));
+  if (onlyA.length + onlyB.length === 0) {
+    return <p className="rounded-xl bg-muted/50 p-4 text-sm">Both list the same contact allergens{both.length ? `: ${both.join(", ")}` : " (none)"}.</p>;
+  }
+  return (
+    <div className="space-y-2 rounded-xl bg-muted/50 p-4 text-sm">
+      <p className="font-medium">Contact allergens only one of them lists</p>
+      <ul className="space-y-1.5">
+        <li>
+          <span className="font-medium">{pair.aName}:</span> {onlyA.length ? onlyA.join(", ") : "none"}
+        </li>
+        <li>
+          <span className="font-medium">{pair.bName}:</span> {onlyB.length ? onlyB.join(", ") : "none"}
+        </li>
+      </ul>
+      {both.length > 0 && <p className="text-muted-foreground">Both contain: {both.join(", ")}.</p>}
     </div>
   );
 }
@@ -205,7 +340,6 @@ function IngredientTable({ pair, a, b }: { pair: VersusPair; a: IngredientFacts;
   }
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Side by side</h2>
       {/* Phones: one card per question, both answers stacked. */}
       <dl className="space-y-3 sm:hidden">
         {rows.map((r) => (

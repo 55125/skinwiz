@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, Search, UserRound, X } from "lucide-react";
 import { SearchBar } from "@/components/search-bar";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { cn } from "@/lib/utils";
 import {
   CARE_ITEMS,
@@ -22,7 +23,7 @@ import {
 // product is (Products: cleansers, serums, shampoo... and brands), what's in
 // it (Ingredients), what a dermatologist might prescribe (Prescriptions,
 // only while FEATURE_RX_CATALOG is on), what others use (Routines), and your
-// own stuff (My skin). Clinician pages sit apart as one small link.
+// own stuff (My skin, which also holds the Auto/Light/Dark switch). Clinician pages sit apart as one small link.
 
 type Concern = { id: string; name: string };
 
@@ -128,6 +129,7 @@ function NavMenu({
   pathname,
   columns,
   icon,
+  footer,
   align = "left",
   panel,
 }: {
@@ -137,6 +139,7 @@ function NavMenu({
   pathname: string;
   columns?: number;
   icon?: React.ReactNode;
+  footer?: React.ReactNode;
   align?: "left" | "right";
   // A custom dropdown body (the grouped Products menu) instead of a flat list.
   panel?: (close: () => void) => React.ReactNode;
@@ -186,6 +189,7 @@ function NavMenu({
                   )}
                 />
               ))}
+          {footer && <div className="mt-1 border-t px-3 pb-1.5 pt-2.5">{footer}</div>}
         </div>
       )}
     </div>
@@ -291,6 +295,7 @@ function MobileMenu({ pathname, concerns, showSearch, rx }: { pathname: string; 
           <nav className="flex flex-col">
             {heading("My skin")}
             <div className="grid grid-cols-2">{MY_SKIN_ITEMS.map(link)}</div>
+            <ThemeSwitch className="px-3 py-2" />
             {heading("Concerns")}
             <div className="grid grid-cols-2">{concernItems(concerns).map(link)}</div>
             {heading("Products")}
@@ -376,6 +381,7 @@ export function SiteNav({ concerns, rx = false }: { concerns: Concern[]; rx?: bo
             items={MY_SKIN_ITEMS}
             pathname={pathname}
             align="right"
+            footer={<ThemeSwitch />}
             active={[...MY_SKIN_ITEMS.map((i) => i.href), "/account"].some((h) => isActive(pathname, h))}
           />
         </div>

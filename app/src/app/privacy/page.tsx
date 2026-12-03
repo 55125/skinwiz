@@ -214,6 +214,11 @@ export default function PrivacyPage() {
             <td>1 year</td>
           </tr>
           <tr>
+            <td>sw_theme</td>
+            <td>Only if you pick Light or Dark under My skin: that choice. Choosing Auto deletes it</td>
+            <td>1 year</td>
+          </tr>
+          <tr>
             <td>_fbc</td>
             <td>Only if Meta&apos;s pixel loaded: the code from the ad you clicked, so Meta can match your visit to it</td>
             <td>90 days</td>

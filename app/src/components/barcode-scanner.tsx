@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { ScanBarcode, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { gtinFromRead, RETAIL_FORMATS } from "@/lib/barcode-read";
+import { hasNativeScanner, scanWithNativeScanner } from "@/lib/native-app";
 
 // Scan a product's barcode with the phone camera and open it: the code goes
 // to /search, which jumps straight to the product (lib/product-codes.ts).
 // Uses the browser's own BarcodeDetector where there is one (Android
 // Chrome); elsewhere (iPhone Safari) zxing-wasm, loaded only on first use
 // from our own origin (app/vendor/zxing_reader.wasm). Frames never leave
-// the phone.
+// the phone. Inside the store app (mobile/) the app's own native scanner
+// opens instead, and this camera view is the fallback when it can't read.
 
 type Detect = (video: HTMLVideoElement) => Promise<string | null>;
 
@@ -78,6 +80,7 @@ async function zxingDetector(): Promise<Detect> {
 
 /** A phone or tablet that can open a camera (touch screen, secure context, getUserMedia). */
 export function canScan(): boolean {
+  if (hasNativeScanner()) return true;
   return (
     typeof navigator !== "undefined" &&
     !!navigator.mediaDevices?.getUserMedia &&
@@ -87,6 +90,7 @@ export function canScan(): boolean {
 }
 
 export function BarcodeScanButton({ className }: { className?: string }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -98,13 +102,20 @@ export function BarcodeScanButton({ className }: { className?: string }) {
   // Decided after mount: the server can't know whether there's a camera.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setAvailable(canScan()), []);
+  async function start() {
+    if (!hasNativeScanner()) return setOpen(true);
+    const r = await scanWithNativeScanner();
+    if (r.kind === "code") router.push(`/search?q=${encodeURIComponent(r.gtin)}`);
+    else if (r.kind === "unreadable") setOpen(true);
+    else buttonRef.current?.focus();
+  }
   if (!available) return null;
   return (
     <>
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={start}
         aria-label="Scan a barcode"
         title="Scan a barcode"
         className={cn(

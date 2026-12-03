@@ -1,0 +1,7 @@
+node_modules/
+# Signing material never goes in git: keystores and their passwords live in
+# 1Password and GitHub secrets.
+*.jks
+*.keystore
+keystore.properties
+android/app/release/

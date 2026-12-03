@@ -1,0 +1,26 @@
+{
+  "name": "actively-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android and iOS app shell for Actively: loads activelyskin.com and adds a native barcode scanner.",
+  "scripts": {
+    "sync": "cap sync",
+    "assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#006761' --iconBackgroundColorDark '#006761' --splashBackgroundColor '#efeee9' --splashBackgroundColorDark '#1b1d1c'",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "~8.3.5",
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/barcode-scanner": "~3.1.5",
+    "@capacitor/core": "~8.3.5",
+    "@capacitor/ios": "~8.3.5",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "~8.3.5",
+    "typescript": "^5.9.3"
+  }
+}

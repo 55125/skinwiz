@@ -126,9 +126,17 @@ export function analyzeReactions(reacted: DetectiveProduct[], fine: DetectivePro
   // Cross-reacting groups: different releasers (or isothiazolinones...) in
   // each reacted product point at the family even when no single member is
   // in all of them.
-  for (const g of ALLERGEN_GROUPS.filter((x) => x.kind === "cross-reacting")) {
+  // Overlapping families ("Formaldehyde and all releasers" and "Formaldehyde
+  // releasers") can match exactly the same chemicals; show such a match once,
+  // under the wider family, whose avoid entry covers more.
+  const shownFamilies: string[] = [];
+  const families = ALLERGEN_GROUPS.filter((x) => x.kind === "cross-reacting").sort((a, b) => b.members.length - a.members.length);
+  for (const g of families) {
     const found = g.members.filter((m) => allergenIds.has(m));
     if (found.length < 2) continue;
+    const key = [...found].sort().join(",");
+    if (shownFamilies.includes(key)) continue;
+    shownFamilies.push(key);
     const r = checkedR.filter((p) => g.members.some((m) => p.allergenHits!.includes(m))).map((p) => p.name);
     const best = Math.max(...found.map((m) => byAllergen.get(m)!.r.length));
     if (r.length <= best) continue; // one member already explains as much

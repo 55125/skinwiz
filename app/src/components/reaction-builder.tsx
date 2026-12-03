@@ -4,6 +4,7 @@ import { useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { ProductPicker } from "@/components/product-picker";
+import { sendEvent } from "@/components/analytics-beacon";
 
 type P = { id: string; brandName: string; manufacturer: string | null };
 
@@ -61,6 +62,8 @@ export function ReactionBuilder({ reacted, fine, bag }: { reacted: P[]; fine: P[
 
   const add = (list: "r" | "f") => (p: P | null) => {
     if (!p) return;
+    // An activation for the growth scorecard (lib/analytics/activation.ts); the product itself isn't sent.
+    if (list === "r" && !reacted.some((x) => x.id === p.id)) sendEvent({ kind: "tool", tool: "act:reaction-add" });
     const r = reacted.filter((x) => x.id !== p.id);
     const f = fine.filter((x) => x.id !== p.id);
     if (list === "r") go([...r, p].slice(0, MAX), f);

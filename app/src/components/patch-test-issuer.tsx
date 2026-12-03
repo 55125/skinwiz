@@ -1,5 +1,6 @@
 "use client";
 
+import { useClinicUrl } from "@/components/clinic-code";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { SeriesCountDialog } from "@/components/series-count-dialog";
 import { loadDefaultSeries, saveDefaultSeries } from "@/lib/patch-test-reading";
@@ -59,7 +60,8 @@ export function PatchTestIssuer({
   const details = cleanDetails({ date, note, fromClinic: true });
   const privacyHits = findPrivacyHits(note);
   const path = buildImportPath(selected, details);
-  const url = `${origin}${path}`;
+  // Tagged with the partner clinic's code when this browser has one (lib/clinic-tag.ts).
+  const url = useClinicUrl(`${origin}${path}`, "qr-patch-test");
   const ready = selected.size > 0 && origin !== "";
   const { extras, loading } = useHandoutExtras([...selected]);
   // The clinic's usual series (shared with the reader), or ask the panel's size.

@@ -130,7 +130,10 @@ export default function PrivacyPage() {
         approximate location (country, state or region, and city, as estimated from your IP address by our network
         provider, Cloudflare), and the time. We also count clicks on links to retailers and other sites (the destination site only), searches
         typed into our search box with how many results they found (terms that look like an email address or phone
-        number are discarded), and clicks on clinician tool buttons such as Print.
+        number are discarded), and clicks on clinician tool buttons such as Print. We also note, without any detail
+        of what was saved, when a visitor saves something on the site that day (adds to their avoid list, My products
+        or a routine, adds a product to Reaction Detective, scans a barcode, or asks for a sign-in email), so we can
+        count how many visitors from each source found the site useful.
       </p>
       <p>
         We never store your IP address or your exact location for this. To count each visitor once per day, we combine the IP address
@@ -244,7 +247,9 @@ export default function PrivacyPage() {
       <p>
         The clinic tools also use your browser&apos;s own storage: the patch-test reader keeps the reading in progress
         in that browser tab only. That information is never sent to us. Your panel and tray settings are in the
-        sw_patchtest cookie above; we don&apos;t read or store them on our servers.
+        sw_patchtest cookie above; we don&apos;t read or store them on our servers. If a clinic partners with us, its
+        browsers keep a short clinic code (sw_clinic) that is added to the links and QR codes its tools make, so we can
+        count visits from that clinic&apos;s patients. It names the clinic, never a patient.
       </p>
 
       <h3 id="email">Email</h3>

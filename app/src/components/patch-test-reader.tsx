@@ -1,5 +1,6 @@
 "use client";
 
+import { useClinicUrl } from "@/components/clinic-code";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, ClipboardCopy, Copy, Mail, Printer, RotateCcw, Smartphone } from "lucide-react";
@@ -166,7 +167,8 @@ export function PatchTestReader({ clinic = null }: { clinic?: ClinicHeader | nul
   const avoidAll = avoidIdsFrom(chambers, patientGrades, includeDoubtful);
   const avoidIds = avoidAll.filter((id) => resolveAllergenId(id));
   const offLabel = avoidAll.filter((id) => getNotOnLabel(id));
-  const url = `${origin}${buildImportPath(avoidAll, { date: readDate || undefined, fromClinic: true })}`;
+  // Tagged with the partner clinic's code when this browser has one (lib/clinic-tag.ts).
+  const url = useClinicUrl(`${origin}${buildImportPath(avoidAll, { date: readDate || undefined, fromClinic: true })}`, "qr-patch-reader");
   const hasPositives = listedChambers.length > 0;
   const { extras, loading } = useHandoutExtras(avoidAll);
   // The tested names behind each id, for the printed sheet.

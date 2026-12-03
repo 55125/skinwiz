@@ -7,7 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { dayRange, percentChange } from "./core";
+import { dayRange, percentChange, utcDay, weekStart } from "./core";
+import { buildScorecard, type Landing } from "./scorecard";
 import { ANALYTICS_RETENTION_DAYS } from "./store";
 
 export const RANGES = [7, 30, 90, 365] as const;
@@ -302,4 +303,60 @@ export function trafficCsv(now: Date, days: RangeDays): string {
   add("zero_result_search", t.zeroResultSearches);
   add("tool", t.toolEvents);
   return lines.join("\n") + "\n";
+}
+
+/**
+ * The weekly growth scorecard for the last `weeks` weeks (Monday start, UTC,
+ * this week included). Each daily visitor counts once, under the channel of
+ * their first page view that day; "activated" = an act:* tool event the same
+ * day (lib/analytics/activation.ts). Also the week's email sign-ups.
+ */
+export function scorecardReport(now: Date, weeks = 8) {
+  const thisWeek = weekStart(dayRange(now, 1)[0]);
+  const list: string[] = [];
+  for (let i = weeks - 1; i >= 0; i--) list.push(utcDay(new Date(Date.parse(`${thisWeek}T00:00:00Z`) - i * 7 * 86_400_000)));
+  const from = list[0];
+  const rows = all<{ day: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; referrer: string | null; act: number; buy: number }>(sql`
+    WITH firsts AS (
+      SELECT day, visitor, utm_source, utm_medium, utm_campaign, referrer,
+             ROW_NUMBER() OVER (PARTITION BY day, visitor ORDER BY at, id) AS rn
+      FROM analytics_events WHERE kind = 'pageview' AND day >= ${from}
+    ),
+    acts AS (
+      SELECT DISTINCT day, visitor FROM analytics_events WHERE kind = 'tool' AND detail LIKE 'act:%' AND day >= ${from}
+    ),
+    buys AS (
+      SELECT DISTINCT day, visitor FROM analytics_events WHERE kind = 'outbound' AND day >= ${from}
+    )
+    SELECT f.day, f.utm_source, f.utm_medium, f.utm_campaign, f.referrer,
+           (a.visitor IS NOT NULL) AS act, (b.visitor IS NOT NULL) AS buy
+    FROM firsts f
+    LEFT JOIN acts a ON a.day = f.day AND a.visitor = f.visitor
+    LEFT JOIN buys b ON b.day = f.day AND b.visitor = f.visitor
+    WHERE f.rn = 1`);
+  const landings: Landing[] = rows.map((r) => ({
+    day: r.day,
+    utmSource: r.utm_source,
+    utmMedium: r.utm_medium,
+    utmCampaign: r.utm_campaign,
+    referrer: r.referrer,
+    activated: Number(r.act) === 1,
+    retailerClick: Number(r.buy) === 1,
+  }));
+  const signups = new Map(
+    all<{ day: string; n: number }>(sql`SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM people
+      WHERE substr(created_at, 1, 10) >= ${from} GROUP BY day`).map((r) => [r.day, Number(r.n)]),
+  );
+  const actions = all<{ day: string; detail: string; n: number }>(sql`SELECT day, detail, COUNT(*) AS n FROM analytics_events
+    WHERE kind = 'tool' AND detail LIKE 'act:%' AND day >= ${from} GROUP BY day, detail`);
+  return buildScorecard(landings, list).map((w) => {
+    const inWeek = (day: string) => weekStart(day) === w.week;
+    const byAction = new Map<string, number>();
+    for (const a of actions) if (inWeek(a.day)) byAction.set(a.detail.slice(4), (byAction.get(a.detail.slice(4)) ?? 0) + Number(a.n));
+    return {
+      ...w,
+      emailSignups: [...signups.entries()].filter(([d]) => inWeek(d)).reduce((s, [, n]) => s + n, 0),
+      actions: [...byAction.entries()].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n),
+    };
+  });
 }

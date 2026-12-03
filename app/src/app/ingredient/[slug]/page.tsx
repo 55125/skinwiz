@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { variantRobots, breadcrumbLd } from "@/lib/seo";
 import { isIndexableIngredient } from "@/lib/ingredient-index";
 import { JsonLd } from "@/components/json-ld";
+import { VersusLinks } from "@/components/versus-links";
 import { siteUrl } from "@/lib/site-url";
 import { SITE_NAME } from "@/lib/brand";
 import { ingredientSummary } from "@/lib/answer-summary";
@@ -209,6 +210,8 @@ export default async function IngredientPage({
           <Stat value="—" label="list it as an active" />
         )}
       </dl>
+
+      <VersusLinks ingredientIds={[id]} />
 
       {allergensAvoided.length > 0 && onAvoidList.length === 0 && (
         <Alert className="border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40">

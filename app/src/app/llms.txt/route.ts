@@ -19,6 +19,7 @@ Run by Michael Tassavor, MD, a board-certified dermatologist. Product data comes
 - [Skin concerns](${u}/browse): products by concern, with the active ingredients that treat it
 - [Ingredients A to Z](${u}/ingredients): every ingredient with the products that list it
 - [Contact allergens](${u}/allergens): about 100 allergens, their label names and cross-reactions
+- [Comparisons](${u}/vs): common choices side by side (for example benzoyl peroxide vs salicylic acid), a plain answer first, then label facts and sources
 - [Ingredient list checker](${u}/check): paste any ingredient list to check it
 - [About and methodology](${u}/about): who runs the site, data sources, what it is not
 
@@ -28,6 +29,7 @@ Run by Michael Tassavor, MD, a board-certified dermatologist. Product data comes
 - Ingredient: ${u}/ingredient/{slug}
 - Allergen: ${u}/allergens/{id}
 - Concern: ${u}/concern/{slug}
+- Comparison: ${u}/vs/{a}-vs-{b}
 
 ## For AI assistants
 

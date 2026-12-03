@@ -10,6 +10,7 @@ export const INGREDIENT_ITEMS: NavItem[] = [
   { href: "/check", label: "Check an ingredient list", hint: "Paste any label and see what it contains" },
   { href: "/allergens", label: "Allergen guide", hint: "Contact allergens under all their label names" },
   { href: "/compare", label: "Compare products", hint: "Two products side by side" },
+  { href: "/vs", label: "Which should I choose?", hint: "Common choices side by side, like benzoyl peroxide vs salicylic acid" },
   { href: "/reactions", label: "Reaction Detective", hint: "Which ingredient caused my reaction?" },
 ];
 

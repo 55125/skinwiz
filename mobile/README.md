@@ -43,7 +43,7 @@ iOS needs iOS 15+.
    a D-U-N-S number for Actively LLC) skips the 12-tester / 14-day closed
    test that new personal accounts must run first.
 2. **Apple Developer Program** ($99/yr), ideally as Actively LLC (also needs
-   D-U-N-S). Then create the App ID `com.activelyskin.app` with the
+   D-U-N-S). Then create the App ID `com.activelyskin.mobile` with the
    **Associated Domains** capability on.
 3. **Signing**: create the Android upload key once, keep it and its
    password in 1Password and as GitHub secrets (never in git). Play App

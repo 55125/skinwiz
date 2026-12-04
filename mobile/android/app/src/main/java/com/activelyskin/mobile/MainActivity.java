@@ -1,4 +1,4 @@
-package com.activelyskin.app;
+package com.activelyskin.mobile;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -5,7 +5,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // (plugins, icons, permissions) need a new build. Pages tell they're inside
 // the app from the "ActivelyApp" user agent suffix and window.Capacitor.
 const config: CapacitorConfig = {
-  appId: "com.activelyskin.app",
+  appId: "com.activelyskin.mobile",
   appName: "Actively",
   // Not loaded while server.url is set; holds the offline screen.
   webDir: "www",

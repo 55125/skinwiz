@@ -1,7 +1,7 @@
 // Files that let activelyskin.com links open in the store app (mobile/).
 // Each stays a 404 until its setting is filled in on the website, so a
 // half-set-up app never captures links.
-export const APP_ID = "com.activelyskin.app";
+export const APP_ID = "com.activelyskin.mobile";
 
 /**
  * Android App Links: the SHA-256 fingerprints of the app's signing keys,

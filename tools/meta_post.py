@@ -421,11 +421,21 @@ def print_stats_table(rows: list[dict]) -> None:
             print(f"  {(r['posted'] or '')[:10]:10} {_num(m.get('blue_reels_play_count')):>7} "
                   f"{_num(m.get('post_impressions_unique')):>7} {_num(m.get('post_video_likes_by_reaction_type')):>9} "
                   f"{_secs(m.get('post_video_avg_time_watched')):>9} {_secs(m.get('post_video_view_time')):>11}  {r['title']}")
+    blocked = 0
     for r in rows:
         if r.get("missing"):
             print("Not found among recent Instagram media:", ", ".join(r["missing"]))
-        if r.get("metrics", {}).get("_errors"):
-            print(f"  note: {r['url']}: unavailable metrics {', '.join(r['metrics']['_errors'])}")
+        errs = r.get("metrics", {}).get("_errors") or {}
+        if errs and all("(#10)" in e for e in errs.values()):
+            blocked += 1
+        elif errs:
+            print(f"  note: {r['url']}: unavailable metrics {', '.join(errs)}")
+    if blocked:
+        print(f"  note: Instagram refused insights for {blocked} reel(s) (#10). The system user needs the"
+              " 'Insights' task on the Instagram account in Business settings, not just 'Content'.")
+    if fb and not any(r["metrics"] for r in fb):
+        print("  note: Facebook returned no reel insights. The system user needs the 'Insights' task"
+              " on the Page in Business settings, not just 'Content'.")
 
 
 def cmd_stats(cfg: dict, a: argparse.Namespace) -> int:

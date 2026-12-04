@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
@@ -39,6 +39,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      # App Store Connect only accepts builds from the current Xcode SDK
+      # (Xcode 26+ since 2026), not the runner's default Xcode.
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_[0-9]*.app | sort -V | tail -1)
+          echo "Using $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
       - run: npm ci
       - run: npx cap sync ios
 

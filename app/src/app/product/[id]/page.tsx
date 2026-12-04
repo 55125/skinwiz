@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VersusLinks } from "@/components/versus-links";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { renamedProductId } from "@/db/product-id-renames";
@@ -891,6 +892,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           finished={shelfEntry?.status === "empty"}
         />
       )}
+
+      <VersusLinks productId={product.id} ingredientIds={product.activeIds as string[]} />
 
       {equivalenceGroup && groupOthers.length > 0 && (
         <section className="space-y-4">

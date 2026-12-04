@@ -15,8 +15,10 @@ import { ttlCache } from "@/lib/ttl-cache";
 import { PRODUCT_TYPES } from "@/lib/product-types";
 import { listBrands } from "@/lib/catalog-index";
 import { listRxProducts } from "@/lib/rx-catalog";
+import { VERSUS_PAIRS } from "@/lib/versus";
+import { versusPairResolves } from "@/lib/versus-facts";
 
-const STATIC_PAGES = ["/browse", "/products", "/brands", "/ingredients", "/allergens", "/same", "/guide/hsa-fsa-eligible", "/routines", "/check", "/reactions", "/about", "/connect", "/for-clinicians", "/clinic-tools", "/contact", "/privacy", "/terms", "/accessibility"];
+const STATIC_PAGES = ["/browse", "/products", "/brands", "/ingredients", "/allergens", "/same", "/vs", "/guide/hsa-fsa-eligible", "/routines", "/check", "/reactions", "/about", "/connect", "/for-clinicians", "/clinic-tools", "/contact", "/privacy", "/terms", "/accessibility"];
 
 // The sitemap is split by page type (app/sitemap.xml is the index, each part
 // is app/sitemaps/sitemap.ts), so Search Console reports indexing per type.
@@ -115,6 +117,13 @@ function pagesPart(): MetadataRoute.Sitemap {
     ...getEquivalenceGroups().map((g) => ({
       url: `${SITE_URL}/same/${g.slug}`,
       changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
+    // Hand-picked comparisons (lib/versus.ts); a pair whose product or
+    // ingredient left the catalog is noindex, so it's left out here too.
+    ...VERSUS_PAIRS.filter(versusPairResolves).map((p) => ({
+      url: `${SITE_URL}/vs/${p.slug}`,
+      changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
     ...[...ALLERGEN_GROUPS, ...CONTACT_ALLERGENS].map((a) => ({

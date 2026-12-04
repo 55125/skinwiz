@@ -16,9 +16,10 @@ import { PRODUCT_TYPES } from "@/lib/product-types";
 import { listBrands } from "@/lib/catalog-index";
 import { listRxProducts } from "@/lib/rx-catalog";
 import { VERSUS_PAIRS } from "@/lib/versus";
-import { versusPairResolves } from "@/lib/versus-facts";
+import { COMBO_PAIRS } from "@/lib/combos";
+import { comboPairResolves, versusPairResolves } from "@/lib/versus-facts";
 
-const STATIC_PAGES = ["/browse", "/products", "/brands", "/ingredients", "/allergens", "/same", "/vs", "/guide/hsa-fsa-eligible", "/routines", "/check", "/reactions", "/about", "/connect", "/for-clinicians", "/clinic-tools", "/contact", "/privacy", "/terms", "/accessibility"];
+const STATIC_PAGES = ["/browse", "/products", "/brands", "/ingredients", "/allergens", "/same", "/vs", "/can-i-use", "/guide/hsa-fsa-eligible", "/routines", "/check", "/reactions", "/about", "/connect", "/for-clinicians", "/clinic-tools", "/contact", "/privacy", "/terms", "/accessibility"];
 
 // The sitemap is split by page type (app/sitemap.xml is the index, each part
 // is app/sitemaps/sitemap.ts), so Search Console reports indexing per type.
@@ -123,6 +124,11 @@ function pagesPart(): MetadataRoute.Sitemap {
     // ingredient left the catalog is noindex, so it's left out here too.
     ...VERSUS_PAIRS.filter(versusPairResolves).map((p) => ({
       url: `${SITE_URL}/vs/${p.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    ...COMBO_PAIRS.filter(comboPairResolves).map((p) => ({
+      url: `${SITE_URL}/can-i-use/${p.slug}`,
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),

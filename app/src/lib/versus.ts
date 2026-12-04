@@ -22,8 +22,13 @@ export type VersusSource = { label: string; url: string };
 
 export type VersusPair = {
   slug: string;
-  /** "ingredient": both sides are ingredient ids; "product": both are product ids. */
-  kind: "ingredient" | "product";
+  /**
+   * "ingredient": both sides are ingredient ids. "product": both are product ids.
+   * "rx": each side is "rx:<generic name>" (prescription catalog) or "ing:<ingredient id>".
+   * "store": a is the name-brand product id, b the equivalence group slug (/same/<slug>)
+   * holding its store-brand twins.
+   */
+  kind: "ingredient" | "product" | "rx" | "store";
   a: string;
   b: string;
   /** Display names, as a shopper would type them. */
@@ -44,7 +49,7 @@ export type VersusPair = {
 
 const CHECKED = "2026-12-03";
 
-const S = {
+export const S = {
   acneMonograph: { label: "21 CFR 333 subpart D: OTC topical acne drug products (eCFR)", url: "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-D/part-333/subpart-D" },
   antifungalMonograph: { label: "21 CFR 333 subpart C: OTC topical antifungal drug products (eCFR)", url: "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-D/part-333/subpart-C" },
   dandruffMonograph: { label: "21 CFR 358 subpart H: OTC dandruff, seborrheic dermatitis and psoriasis drug products (eCFR)", url: "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-D/part-358/subpart-H" },
@@ -60,8 +65,32 @@ const S = {
   aadDandruff: { label: "American Academy of Dermatology: How to treat dandruff", url: "https://www.aad.org/public/everyday-care/hair-scalp-care/scalp/treat-dandruff" },
   lamisilLabel: { label: "Lamisil AT cream Drug Facts (DailyMed)", url: "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a9f8dfc5-8891-43bd-8fd9-9c61d78f2e64" },
   euHydroquinone: { label: "EU Cosmetics Regulation 1223/2009, Annex II (consolidated)", url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518" },
+  aadAcne2024: { label: "Reynolds RV et al. Guidelines of care for the management of acne vulgaris. J Am Acad Dermatol 2024;90(5):1006.e1-30 (AAD)", url: "https://pubmed.ncbi.nlm.nih.gov/38300170/" },
+  tazorac: { label: "Tazorac (tazarotene) gel prescribing information (DailyMed)", url: "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4e4e4b81-420e-4492-8a74-80b692a80057" },
   cares505g: { label: "FDA: Over-the-counter monograph reform under the CARES Act (section 505G)", url: "https://www.fda.gov/drugs/over-counter-otc-nonprescription-drugs/over-counter-monograph-reform-cares-act" },
 } satisfies Record<string, VersusSource>;
+
+// Store-brand pages share one honest template: the drug is the same by FDA
+// rule, so the choice comes down to the inactive ingredients and price.
+function storePair(slug: string, productId: string, groupSlug: string, brand: string, what: string): VersusPair[] {
+  return [
+    {
+      slug,
+      kind: "store",
+      a: productId,
+      b: groupSlug,
+      aName: brand,
+      bName: `Store-brand ${what}`,
+      decision: `Is a store-brand ${what} the same?`,
+      chooseA: "you prefer how it feels, or a store version lists an ingredient you react to. Check the allergen notes below.",
+      chooseB: "it costs less where you shop. Store versions listed here have the same active ingredient at the same strength, in the same form.",
+      either: "The active ingredient is held to the same FDA standard either way. Only the inactive ingredients differ, and those matter mainly if you react to one of them.",
+      sameJob: "Use either exactly as its Drug Facts label says. The directions are the same, because the drug is the same.",
+      sources: [],
+      checked: CHECKED,
+    },
+  ];
+}
 
 export const VERSUS_PAIRS: VersusPair[] = [
   // --- Acne ------------------------------------------------------------------
@@ -449,6 +478,112 @@ export const VERSUS_PAIRS: VersusPair[] = [
     sources: [S.lamisilLabel, S.antifungalMonograph],
     checked: CHECKED,
   },
+
+  // --- Prescription vs over the counter ------------------------------------
+  // General facts only: never advice to start, stop or change a prescription.
+  {
+    slug: "tretinoin-vs-adapalene",
+    kind: "rx",
+    a: "rx:tretinoin",
+    b: "ing:adapalene",
+    aName: "Tretinoin (Retin-A)",
+    bName: "Adapalene (Differin)",
+    decision: "Prescription or over-the-counter retinoid",
+    chooseA: "a prescriber recommends it. Tretinoin is prescription-only in the US and comes in many strengths and forms, from 0.01% to 0.1% in creams, gels and lotions.",
+    chooseB: "you want to start without a prescription. Adapalene 0.1% gel is the one retinoid sold over the counter for acne.",
+    either: "Both are retinoids, so they aren't used together. Both cause dryness and peeling at first, and both call for daily sunscreen. If you have a prescription, your prescriber's directions come first.",
+    sameJob: "Both are applied once a day, usually at night, as a thin layer over the whole area prone to acne.",
+    sources: [S.aadAcne2024, S.acneMonograph],
+    checked: CHECKED,
+  },
+  {
+    slug: "tretinoin-vs-retinol",
+    kind: "rx",
+    a: "rx:tretinoin",
+    b: "ing:retinol-cosmetic",
+    aName: "Tretinoin",
+    bName: "Retinol",
+    decision: "Prescription retinoid or a cosmetic one",
+    chooseA: "a prescriber recommends it. Tretinoin is retinoic acid itself, the form skin uses, and it's an approved prescription drug.",
+    chooseB: "you want a cosmetic for the look of fine lines and uneven tone without a prescription. Skin has to convert retinol before it acts, and cosmetics make no drug claims.",
+    either: "Using both at once doubles the irritation without adding a plan. If you're pregnant or trying to be, ask your doctor before using either.",
+    sameJob: "Both are used at night, a thin layer at a time, starting a few nights a week.",
+    sources: [S.aadAcne2024],
+    checked: CHECKED,
+  },
+  {
+    slug: "tretinoin-vs-tazarotene",
+    kind: "rx",
+    a: "rx:tretinoin",
+    b: "rx:tazarotene",
+    aName: "Tretinoin",
+    bName: "Tazarotene (Tazorac)",
+    decision: "Two prescription retinoids",
+    chooseA: "your prescriber wants the most widely used retinoid, with the most strengths, forms and generics.",
+    chooseB: "your prescriber chooses it. Tazarotene is approved for acne and also for plaque psoriasis. Its label says it may harm an unborn baby and must not be used during pregnancy.",
+    either: "This is your prescriber's decision, not a shopping choice. The facts below show what each comes in.",
+    sameJob: "Both are applied as a thin layer once a day, usually at night.",
+    sources: [S.tazorac, S.aadAcne2024],
+    checked: CHECKED,
+  },
+  {
+    slug: "clindamycin-vs-benzoyl-peroxide",
+    kind: "rx",
+    a: "rx:clindamycin phosphate",
+    b: "ing:benzoyl-peroxide",
+    aName: "Clindamycin",
+    bName: "Benzoyl peroxide",
+    decision: "Prescription antibiotic or over-the-counter acne wash",
+    chooseA: "a prescriber recommends it. Clindamycin is a prescription antibiotic for acne, and acne guidelines advise against using it alone.",
+    chooseB: "you want an over-the-counter option. Benzoyl peroxide reduces acne bacteria without the risk of antibiotic resistance.",
+    either: "They're often prescribed together, sometimes in one gel, because benzoyl peroxide helps keep bacteria from becoming resistant to the antibiotic.",
+    sameJob: "Clindamycin comes as a 1% gel, lotion, solution, foam or swab. Benzoyl peroxide comes as washes, gels and creams at 2.5% to 10%.",
+    sources: [S.aadAcne2024, S.acneMonograph],
+    checked: CHECKED,
+  },
+  {
+    slug: "triamcinolone-vs-hydrocortisone",
+    kind: "rx",
+    a: "rx:triamcinolone acetonide",
+    b: "ing:hydrocortisone",
+    aName: "Triamcinolone",
+    bName: "Hydrocortisone",
+    decision: "Prescription steroid cream or over-the-counter",
+    chooseA: "a prescriber recommends it. Triamcinolone is a prescription steroid that's several strength classes stronger than over-the-counter hydrocortisone.",
+    chooseB: "you want something over the counter for mild itch and rashes. Hydrocortisone up to 1% is the mildest steroid class.",
+    either: "Steroid strength runs from class 1 (strongest) to class 7 (mildest). Follow the label or your prescriber on where to use a stronger steroid and for how long.",
+    sameJob: "Both are applied thinly to the rash, usually once or twice a day.",
+    sources: [],
+    checked: CHECKED,
+  },
+  {
+    slug: "ketoconazole-2-percent-vs-1-percent",
+    kind: "rx",
+    a: "rx:ketoconazole",
+    b: "ing:ketoconazole",
+    aName: "Ketoconazole 2% (prescription)",
+    bName: "Ketoconazole 1% (Nizoral, OTC)",
+    decision: "Prescription or over-the-counter ketoconazole",
+    chooseA: "a prescriber recommends it. The 2% shampoo, cream and foam are prescription products for conditions such as seborrheic dermatitis and fungal skin infections.",
+    chooseB: "you're treating everyday dandruff. The 1% shampoo is sold over the counter.",
+    either: "Same drug, different strength and uses. If the 1% shampoo isn't enough, that's a reason to see a dermatologist.",
+    sameJob: "The shampoos are both lathered in and left on the scalp for a few minutes before rinsing.",
+    sources: [S.aadDandruff],
+    checked: CHECKED,
+  },
+
+  // --- Store brand vs name brand -------------------------------------------
+  // b is the /same group: same active, same strength, same form.
+  ...storePair("differin-vs-store-brand-adapalene", "0299-4910", "adapalene-0-1-percent-gel", "Differin Gel", "adapalene 0.1% gel"),
+  ...storePair("lamisil-vs-store-brand-terbinafine", "61047-120", "terbinafine-1-percent-cream", "Lamisil AT Cream", "terbinafine 1% cream"),
+  ...storePair("lotrimin-vs-store-brand-clotrimazole", "11523-1125", "clotrimazole-1-percent-cream", "Lotrimin AF Cream", "clotrimazole 1% cream"),
+  ...storePair("lotrimin-ultra-vs-store-brand-butenafine", "11523-0082", "butenafine-1-percent-cream", "Lotrimin Ultra", "butenafine 1% cream"),
+  ...storePair("cortizone-10-vs-store-brand-hydrocortisone", "41167-0035", "hydrocortisone-1-percent-cream", "Cortizone-10 Cream", "hydrocortisone 1% cream"),
+  ...storePair("benadryl-cream-vs-store-brand", "69968-0223", "diphenhydramine-2-percent-and-zinc-acetate-0-1-percent-cream", "Benadryl Extra Strength Itch Cream", "diphenhydramine 2% cream"),
+  ...storePair("aquaphor-vs-store-brand-healing-ointment", "10356-101", "petrolatum-41-percent-ointment", "Aquaphor Healing Ointment", "41% petrolatum healing ointment"),
+  ...storePair("aveeno-eczema-vs-store-brand-oatmeal-cream", "69968-1006", "colloidal-oatmeal-1-percent-cream", "Aveeno Eczema Therapy Cream", "1% colloidal oatmeal cream"),
+  ...storePair("desitin-vs-store-brand-diaper-cream", "69968-0061", "zinc-oxide-40-percent-paste", "Desitin Maximum Strength", "40% zinc oxide diaper paste"),
+  ...storePair("caladryl-clear-vs-store-brand", "0187-5466", "pramoxine-1-percent-and-zinc-acetate-0-1-percent-lotion", "Caladryl Clear", "pramoxine anti-itch lotion"),
 ];
 
 const BY_SLUG = new Map(VERSUS_PAIRS.map((p) => [p.slug, p]));

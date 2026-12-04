@@ -12,7 +12,7 @@ export function GET() {
 
 > ${SITE_NAME} is a dermatologist-run guide to US over-the-counter skincare, hair care and oral care products. It matches skin concerns to FDA-recognized active ingredients and specific products, shows each product's published ingredient list, and checks products against ingredients and contact allergens a person avoids. Content is education, not medical advice.
 
-Run by Michael Tassavor, MD, a board-certified dermatologist. Product data comes from FDA drug labels (openFDA, DailyMed), brand sites and Open Beauty Facts; see the methodology page for sources and limits.
+Run by a board-certified dermatologist. Product data comes from FDA drug labels (openFDA, DailyMed), brand sites and Open Beauty Facts; see the methodology page for sources and limits.
 
 ## Main pages
 

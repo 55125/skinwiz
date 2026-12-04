@@ -23,7 +23,7 @@ export default function AboutPage() {
       <section className="space-y-2">
         <h2 className="text-lg font-medium">Who runs {SITE_NAME}</h2>
         <p className="text-sm text-muted-foreground">
-          {SITE_NAME} is run by Michael Tassavor, MD, a board-certified dermatologist. He built it because patients
+          {SITE_NAME} is run by a board-certified dermatologist. It was built because patients
           kept asking which drugstore product actually contains the ingredient their dermatologist recommended, and
           ingredient-list apps answer that with guesses rather than evidence. Questions, corrections and partnership
           inquiries are welcome on the{" "}

@@ -5,7 +5,7 @@
 	<!-- Universal Links: activelyskin.com links open in the app once
 	     /.well-known/apple-app-site-association lists this app
 	     (set APPLE_TEAM_ID on the website). Turn on the Associated Domains
-	     capability for com.activelyskin.app in the Apple developer account. -->
+	     capability for com.activelyskin.mobile in the Apple developer account. -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:activelyskin.com</string>

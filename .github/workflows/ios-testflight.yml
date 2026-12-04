@@ -1,0 +1,82 @@
+# Builds the iOS app (mobile/), signs it with Apple-managed signing and
+# uploads it to App Store Connect, where it shows up in TestFlight. Started by
+# hand from the Actions tab; nothing here publishes to the App Store, which
+# still needs a separate "Submit for Review" in App Store Connect.
+#
+# Needs three repository secrets from an App Store Connect API key
+# (Users and Access > Integrations > Team Keys, role Admin so Apple can
+# create the distribution certificate):
+#   ASC_KEY_ID      the key's ID
+#   ASC_ISSUER_ID   the issuer ID shown above the key list
+#   ASC_KEY_P8      the downloaded AuthKey_<id>.p8 file's text
+name: iOS TestFlight upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App version shown in the store (e.g. 1.0)"
+        required: true
+        default: "1.0"
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      TEAM_ID: H6KGXK7N5U
+      ARCHIVE: ${{ runner.temp }}/Actively.xcarchive
+      KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx cap sync ios
+
+      - name: Write the App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          test -n "$ASC_KEY_P8" || { echo "ASC_KEY_P8 secret is missing"; exit 1; }
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+
+      - name: Archive (signed for the App Store)
+        run: >
+          xcodebuild archive
+          -project ios/App/App.xcodeproj -scheme App -configuration Release
+          -destination 'generic/platform=iOS'
+          -archivePath "$ARCHIVE"
+          DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic
+          MARKETING_VERSION="${{ inputs.version }}"
+          CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$KEY_PATH"
+          -authenticationKeyID "${{ secrets.ASC_KEY_ID }}"
+          -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}"
+
+      - name: Export and upload to App Store Connect
+        run: >
+          xcodebuild -exportArchive
+          -archivePath "$ARCHIVE"
+          -exportOptionsPlist ios/ci/ExportOptions.plist
+          -exportPath "${{ runner.temp }}/export"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$KEY_PATH"
+          -authenticationKeyID "${{ secrets.ASC_KEY_ID }}"
+          -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$KEY_PATH"

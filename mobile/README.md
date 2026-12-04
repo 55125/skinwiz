@@ -34,6 +34,13 @@ npm run ios           # opens Xcode (macOS only)
 CI (`.github/workflows/mobile.yml`) builds an Android test APK on every PR
 that touches `mobile/`; iOS builds on demand from the Actions tab.
 
+**iOS to TestFlight:** Actions > "iOS TestFlight upload" > Run workflow
+(`.github/workflows/ios-testflight.yml`). It archives on a GitHub Mac runner,
+lets Apple manage signing through an App Store Connect API key (secrets
+`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`), and uploads the build. The
+build number is the run number. Submitting to the App Store is a separate
+step in App Store Connect.
+
 Android needs Android 8.0+ (minSdk 26, required by the scanner); targets API 36.
 iOS needs iOS 15+.
 

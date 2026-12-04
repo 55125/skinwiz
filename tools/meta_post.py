@@ -415,11 +415,11 @@ def print_stats_table(rows: list[dict]) -> None:
                   f"{_secs(m.get('ig_reels_video_view_total_time')):>11}  {r['title']}")
     if fb:
         print("Facebook Page reels")
-        print(f"  {'posted':10} {'plays':>7} {'reach':>7} {'reactions':>9} {'avg watch':>9} {'total watch':>11}  title")
+        print(f"  {'posted':10} {'plays':>7} {'w/replay':>8} {'reactions':>9} {'avg watch':>9} {'total watch':>11}  title")
         for r in fb:
             m = r["metrics"]
             print(f"  {(r['posted'] or '')[:10]:10} {_num(m.get('blue_reels_play_count')):>7} "
-                  f"{_num(m.get('post_impressions_unique')):>7} {_num(m.get('post_video_likes_by_reaction_type')):>9} "
+                  f"{_num(m.get('fb_reels_total_plays')):>8} {_num(m.get('post_video_likes_by_reaction_type')):>9} "
                   f"{_secs(m.get('post_video_avg_time_watched')):>9} {_secs(m.get('post_video_view_time')):>11}  {r['title']}")
     blocked = 0
     for r in rows:

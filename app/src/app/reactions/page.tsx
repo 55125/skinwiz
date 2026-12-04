@@ -8,6 +8,8 @@ import { PrintButton } from "@/components/print-button";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { QrCode } from "@/components/qr-code";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { JsonLd } from "@/components/json-ld";
 import { readAvoidIds } from "@/lib/avoid";
 import { analyzeReactions, type Suspect, type SuspectStrength } from "@/lib/reaction-detective";
 import { catalogSize, detectiveQuery, loadDetectiveProducts, parseIdList } from "@/lib/reaction-detective-data";
@@ -15,13 +17,40 @@ import { siteUrl } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Reaction Detective: which ingredient caused my rash?",
+  title: "Which ingredient caused my rash? Free skincare reaction checker",
   description:
-    "Add the products you reacted to and the ones you use without trouble. Actively compares their ingredient lists and shows which ingredients are worth suspecting, with a sheet to take to your dermatologist.",
+    "Free, no sign-up. Add the products you reacted to and the ones you use without trouble. We compare their ingredient lists and show which ingredients are worth suspecting, with a sheet for your dermatologist.",
   alternates: { canonical: "/reactions" },
 };
 
 export const dynamic = "force-dynamic";
+
+// A real three-product example: each reacted product has a different
+// formaldehyde releaser, and the "fine" one has none.
+const EXAMPLE_HREF = "/reactions?r=0022796906717,66800-2450,0628467002711&f=0052800483477";
+
+const FAQ: { q: string; a: string }[] = [
+  {
+    q: "How do I find out which ingredient caused my rash?",
+    a: "Add every product you reacted to, then a few you use without trouble. Reaction Detective compares the ingredient lists. An ingredient that is in every product you reacted to, and in none of the ones you tolerate, is a strong lead. It also groups chemicals that tend to cross-react, such as formaldehyde releasers that go by different names on the label.",
+  },
+  {
+    q: "Can this tell me I'm allergic to something?",
+    a: "No. It finds a pattern, not a diagnosis. Only patch testing at a dermatologist's office can confirm a contact allergy. The sheet and QR code on this page give your dermatologist the full product list and the patch-test series that cover your suspects.",
+  },
+  {
+    q: "Was it an allergy or irritation?",
+    a: "Stinging, burning or peeling soon after applying a product is often irritation, for example from retinoids or exfoliating acids, and usually settles with less frequent use. An allergic rash tends to itch and can show up a day or more after use, sometimes beyond where the product went. Reaction Detective points out common irritants when it finds them.",
+  },
+  {
+    q: "How many products should I add?",
+    a: "With only one product you reacted to, every allergen it lists is equally possible. Two or more you reacted to, plus a few you use without trouble, narrows the list the most. Include hair products, sunscreen and lip products, since they touch your face too.",
+  },
+  {
+    q: "Do I need an account? Is my list stored?",
+    a: "No account is needed. Your lists stay in your browser and in the page link, which holds only product codes, never your name.",
+  },
+];
 
 type Search = { r?: string; f?: string; bag?: string };
 
@@ -46,11 +75,26 @@ export default async function ReactionsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 print:space-y-4 print:py-0">
-      <PageHeader
-        eyebrow="Tool"
-        title="Reaction Detective"
-        description="Reacted to a product and not sure why? Add it, plus the products you use without trouble. We compare every ingredient list and show which ingredients are worth suspecting."
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }}
       />
+      <PageHeader
+        eyebrow="Reaction Detective · free, no sign-up"
+        title="Which ingredient caused my rash?"
+        description="Reacted to a product and not sure why? Add it, plus the products you use without trouble. We compare every ingredient list and show which ingredients are worth suspecting."
+      >
+        {reacted.length === 0 && fine.length === 0 && (
+          <p className="print:hidden">
+            <Link href={EXAMPLE_HREF} className="text-sm font-medium text-brand hover:underline" data-track="reactions:example">
+              See an example with three products →
+            </Link>
+          </p>
+        )}
+      </PageHeader>
 
       {bag && (
         <div className="flex gap-3 rounded-2xl border border-brand/40 bg-brand-soft/60 p-4 text-sm print:hidden">
@@ -113,15 +157,15 @@ export default async function ReactionsPage({ searchParams }: { searchParams: Pr
           )}
 
           {screen.length > 0 && (
-            <p className="print:hidden">
+            <div className="print:hidden">
               <Link
                 href={`/browse?free=${encodeURIComponent(screen.map((l) => l.avoidId).join(","))}`}
-                className="font-medium text-brand hover:underline"
+                className={cn(buttonVariants({ size: "lg" }), "h-11 px-4 text-base")}
                 data-track="reactions:browse-without"
               >
                 Find products without {screen.length === 1 ? screen[0].name : "these allergens"} →
               </Link>
-            </p>
+            </div>
           )}
 
           {result.unchecked.length > 0 && (
@@ -152,6 +196,18 @@ export default async function ReactionsPage({ searchParams }: { searchParams: Pr
           </div>
         </section>
       )}
+
+      <section className="space-y-3 print:hidden" aria-labelledby="faq">
+        <h2 id="faq" className="text-xl font-semibold">Common questions</h2>
+        <div className="divide-y rounded-2xl border bg-card">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group p-4">
+              <summary className="cursor-pointer font-medium">{f.q}</summary>
+              <p className="mt-2 text-sm text-muted-foreground">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
       <p className="text-xs text-muted-foreground">
         Your lists stay in this browser and in the page link; we don&apos;t store them. A reaction that spreads, blisters, or affects your eyes, lips or breathing

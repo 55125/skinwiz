@@ -1,5 +1,7 @@
 "use client";
 
+import { useClinicCode } from "@/components/clinic-code";
+import { tagClinicUrl } from "@/lib/clinic-tag";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Mail, Printer, QrCode as QrCodeIcon } from "lucide-react";
@@ -58,6 +60,7 @@ function avoidNames(code: string | null): string[] {
 
 export function HandoutPrint({ v }: { v: PrintableVersion }) {
   const [link, setLink] = useState<Link | null>(null);
+  const clinicCode = useClinicCode();
   const [mode, setMode] = useState<Mode | null>(null);
   const [printNow, setPrintNow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,7 +93,8 @@ export function HandoutPrint({ v }: { v: PrintableVersion }) {
       setError(body.error ?? "Couldn't create the link. Please try again.");
       return;
     }
-    const fresh = { url: body.url, shortUrl: body.shortUrl };
+    // Tagged with the partner clinic's code when this browser has one (lib/clinic-tag.ts).
+    const fresh = { url: tagClinicUrl(body.url, clinicCode, "qr-handout"), shortUrl: body.shortUrl };
     setLink(fresh);
     setMode(next);
     if (next === "print") setPrintNow(true);

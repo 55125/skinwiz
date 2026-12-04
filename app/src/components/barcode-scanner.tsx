@@ -1,5 +1,6 @@
 "use client";
 
+import { sendEvent } from "@/components/analytics-beacon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -180,6 +181,8 @@ function ScannerOverlay({ onClose }: { onClose: () => void }) {
           stopped = true;
           stream?.getTracks().forEach((t) => t.stop());
           onClose();
+          // An activation for the growth scorecard (lib/analytics/activation.ts); the code itself isn't sent.
+          sendEvent({ kind: "tool", tool: "act:scan" });
           router.push(`/search?q=${encodeURIComponent(code)}`);
           return;
         }

@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, QrCode as QrIcon } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { PrintButton } from "@/components/print-button";
 import { CopyTextButton } from "@/components/copy-text-button";
-import { QrCode } from "@/components/qr-code";
+import { ProductReviewCopy, ProductReviewLink, ProductReviewQr } from "@/components/product-review-invite";
 import { Badge } from "@/components/ui/badge";
 import { allergenLabel } from "@/db/contact-allergens";
 import { ACTIVE_DEFINITIONS } from "@/db/actives";
@@ -185,14 +185,14 @@ function Invite() {
             Scan the code and add everything you use on your skin, hair and lips, including anything you stopped using. Mark any product you reacted to. At your
             visit, show us the code on your phone.
           </p>
-          <p className="break-all text-sm font-medium">{url}</p>
+          <ProductReviewLink url={url} />
           <p className="text-xs text-muted-foreground">Free. No account, and your name is never asked for.</p>
           <div className="flex flex-wrap gap-2 print:hidden">
             <PrintButton label="Print for the waiting room" />
-            <CopyTextButton text={url} label="Copy link for a reminder message" copiedLabel="Link copied" />
+            <ProductReviewCopy url={url} />
           </div>
         </div>
-        <QrCode value={url} className="h-40 w-40 rounded-lg border bg-white p-1" title="QR code to list your products" />
+        <ProductReviewQr url={url} />
       </div>
       <p className="text-sm text-muted-foreground print:hidden">
         Patients can also use it on their own: <Link href="/reactions" className="font-medium text-brand hover:underline">Reaction Detective →</Link>

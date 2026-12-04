@@ -13,6 +13,7 @@ import {
   healthReport,
   parseRange,
   trafficReport,
+  scorecardReport,
   type Count,
   type DayPoint,
   type Kpi,
@@ -72,6 +73,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const now = new Date();
   const days = parseRange(params.days);
   const traffic = trafficReport(now, days);
+  const scorecard = scorecardReport(now, 8);
   const clinic = clinicianReport(now, days);
   const community = communityReport(now, days);
   const catalog = catalogReport(now);
@@ -132,6 +134,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <KpiTile key={k.label} kpi={k} />
         ))}
       </section>
+
+      <Section
+        title="Growth scorecard"
+        note="Last 8 weeks (Monday start, UTC). Each daily visitor counts once, under how they arrived that day. Activated = saved to their avoid list, added a product to My products or a routine, added a reaction, scanned a barcode or asked for a sign-in email, on the same day. Clinic = partner-clinic QR codes and links, Share = shared result cards."
+      >
+        <ScorecardTable weeks={scorecard} />
+      </Section>
 
       <Section title="Visitors per day" note="A visitor is counted once per day: the anonymous id changes every day by design, so the same person on two days counts twice.">
         <DailyChart series={traffic.series} />
@@ -600,6 +609,76 @@ function Section({ title, note, children }: { title: string; note?: string; chil
       </div>
       {children}
     </section>
+  );
+}
+
+type ScoreWeekView = ReturnType<typeof scorecardReport>[number];
+
+// One row per week, one column group per channel: visitors and activation
+// rate. The latest week's channels and actions are broken out below.
+function ScorecardTable({ weeks }: { weeks: ScoreWeekView[] }) {
+  if (weeks.every((w) => w.visitors === 0)) return <Empty>No visits in the last 8 weeks.</Empty>;
+  const groups = [...new Set(weeks.flatMap((w) => w.groups.map((g) => g.group)))];
+  const pct = (r: number | null) => (r === null ? "–" : `${r}%`);
+  const latest = weeks.find((w) => w.visitors > 0) ?? weeks[0];
+  return (
+    <div className="space-y-6">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm tabular-nums">
+          <caption className="sr-only">Visitors and activation rate by week and channel</caption>
+          <thead className="text-xs text-muted-foreground">
+            <tr className="border-b text-left">
+              <th className="py-2 pr-3 font-medium">Week of</th>
+              <th className="py-2 pr-3 font-medium">Visitors</th>
+              <th className="py-2 pr-3 font-medium">Activated</th>
+              <th className="py-2 pr-3 font-medium">Sign-ups</th>
+              {groups.map((g) => (
+                <th key={g} className="py-2 pr-3 font-medium">
+                  {g}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {weeks.map((w) => (
+              <tr key={w.week} className="border-b last:border-0">
+                <td className="py-2 pr-3">{w.week}</td>
+                <td className="py-2 pr-3">{fmt(w.visitors)}</td>
+                <td className="py-2 pr-3">
+                  {fmt(w.activated)} <span className="text-xs text-muted-foreground">{pct(w.rate)}</span>
+                </td>
+                <td className="py-2 pr-3">{fmt(w.emailSignups)}</td>
+                {groups.map((g) => {
+                  const row = w.groups.find((x) => x.group === g);
+                  return (
+                    <td key={g} className="py-2 pr-3">
+                      {row ? (
+                        <>
+                          {fmt(row.visitors)} <span className="text-xs text-muted-foreground">{pct(row.rate)}</span>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">–</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-1 text-xs text-muted-foreground">Each channel cell: visitors, then the share who activated.</p>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Week of {latest.week}: channels (activated in grey)</p>
+          <Bars rows={latest.channels.slice(0, 20).map((c) => ({ label: `${c.group}: ${c.label}`, n: c.visitors, extra: c.activated }))} extraLabel="activated" />
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Week of {latest.week}: activation actions</p>
+          <Bars rows={latest.actions} empty="No activation actions yet." />
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -254,3 +254,47 @@ export function geoFromHeaders(headers: Headers, trusted: boolean): Geo {
     .trim();
   return { country, region, city: rawCity || null };
 }
+
+// ---- Growth scorecard (report.ts scorecardReport) ----
+
+export type ChannelGroup = "Clinic" | "Share" | "Campaign" | "Search" | "AI assistant" | "Social" | "Referral" | "Direct";
+export type Channel = { group: ChannelGroup; label: string };
+
+const SEARCH_HOSTS = /(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|yahoo\.com|ecosia\.org|search\.brave\.com|yandex\.[a-z.]+|baidu\.com|startpage\.com|qwant\.com)$/;
+const AI_HOSTS = /(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|you\.com|phind\.com)$/;
+const SOCIAL_HOSTS: [RegExp, string][] = [
+  [/(^|\.)instagram\.com$/, "instagram"],
+  [/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/, "facebook"],
+  [/(^|\.)tiktok\.com$/, "tiktok"],
+  [/(^|\.)reddit\.com$/, "reddit"],
+  [/(^|\.)(x\.com|twitter\.com|t\.co)$/, "x"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, "youtube"],
+  [/(^|\.)(pinterest\.[a-z.]+|pin\.it)$/, "pinterest"],
+  [/(^|\.)threads\.net$/, "threads"],
+];
+
+/**
+ * Which channel a visitor's first page view of the day came from. Tagged
+ * links win over the referrer: utm_source=clinic is a partner clinic's QR or
+ * link (campaign = the clinic's code), utm_source=share a shared result card
+ * (medium = which card). Gemini is matched before Google search.
+ */
+export function channelOf(v: { utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; referrer: string | null }): Channel {
+  const src = v.utmSource;
+  if (src === "clinic") return { group: "Clinic", label: `clinic / ${v.utmCampaign ?? "untagged"}` };
+  if (src === "share") return { group: "Share", label: `share / ${v.utmMedium ?? "link"}` };
+  if (src) return { group: "Campaign", label: [src, v.utmMedium, v.utmCampaign].filter(Boolean).join(" / ") };
+  const host = v.referrer;
+  if (!host) return { group: "Direct", label: "direct" };
+  if (AI_HOSTS.test(host)) return { group: "AI assistant", label: host };
+  if (SEARCH_HOSTS.test(host)) return { group: "Search", label: host.replace(/^search\./, "").split(".")[0] };
+  for (const [re, name] of SOCIAL_HOSTS) if (re.test(host)) return { group: "Social", label: name };
+  return { group: "Referral", label: host };
+}
+
+/** The Monday (UTC) that starts the week holding `day` (YYYY-MM-DD). */
+export function weekStart(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  const back = (d.getUTCDay() + 6) % 7;
+  return utcDay(new Date(d.getTime() - back * 86_400_000));
+}

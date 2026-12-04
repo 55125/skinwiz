@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VersusLinks } from "@/components/versus-links";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { renamedProductId } from "@/db/product-id-renames";
@@ -101,6 +102,7 @@ import { formatPerUnit, sortByUnitPrice, storeBrandSavings, type LivePrice } fro
 import { PriceList, StoreBrandSavingsNote } from "@/components/price-list";
 import { QuickBuyRow } from "@/components/quick-buy-row";
 import { quickBuyLinks } from "@/lib/quick-buy";
+import { ShareButton } from "@/components/share-button";
 
 // Crawlers and tools don't count as a "recently viewed" signal for price refreshes.
 const BOT_UA = /bot|crawl|spider|slurp|preview|fetch|curl|wget|python|headless|monitor/i;
@@ -542,6 +544,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               initialOpened={shelfEntry?.opened ?? false}
               inRegimen={regimenSlot !== null}
             />
+
+            <ShareButton
+              path={`/product/${encodeURIComponent(getCanonicalProductId(product))}`}
+              card="product"
+              title={product.brandName}
+              text={`${product.brandName} on ${SITE_NAME}: what's in it and who it suits`}
+            />
           </div>
 
           {/* The store buttons up top; the full Where to buy section below
@@ -891,6 +900,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           finished={shelfEntry?.status === "empty"}
         />
       )}
+
+      <VersusLinks productId={product.id} ingredientIds={product.activeIds as string[]} />
 
       {equivalenceGroup && groupOthers.length > 0 && (
         <section className="space-y-4">

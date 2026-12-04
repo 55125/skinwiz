@@ -6,6 +6,7 @@ import { getOwnedRegimen, primaryOwnRegimenId } from "@/lib/regimens";
 import { getShelfEntry, setShelfEntry } from "@/lib/shelf";
 import { rateLimit, readJsonBody } from "@/lib/api-guard";
 import { onShelfChange } from "@/lib/checkins";
+import { recordActivation } from "@/lib/analytics/activation";
 
 // Add / move / remove a product in one of the visitor's own regimens: the
 // one named by regimenId (the regimen page), else their primary own regimen
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
     const rx = getAnyProduct(body.productId);
     if (!rx || getRegimenSlot(regimenId, rx.id) === null) return NextResponse.json({ error: "Unknown product." }, { status: 400 });
   }
+  const wasIn = getRegimenSlot(regimenId, body.productId) !== null;
   const result = setRegimenItem(sessionId, regimenId, body.productId, body.slot as never);
   if (result === "full") return NextResponse.json({ error: "Your regimen is full (40 products)." }, { status: 400 });
 
@@ -53,6 +55,7 @@ export async function POST(request: Request) {
       setShelfEntry(sessionId, otc.id, "own", true);
       onShelfChange(sessionId, otc.id, otc.concernId, before, getShelfEntry(sessionId, otc.id), new Date());
     }
+    if (!wasIn) await recordActivation(request, "routine-add");
   }
   return NextResponse.json({ ok: true });
 }

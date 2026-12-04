@@ -32,8 +32,6 @@ jobs:
         working-directory: mobile
     env:
       TEAM_ID: H6KGXK7N5U
-      ARCHIVE: ${{ runner.temp }}/Actively.xcarchive
-      KEY_PATH: ${{ runner.temp }}/AuthKey.p8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,6 +41,13 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npx cap sync ios
+
+      # runner.temp isn't available in job-level env, so set the paths here.
+      - name: Set paths
+        run: |
+          echo "ARCHIVE=$RUNNER_TEMP/Actively.xcarchive" >> "$GITHUB_ENV"
+          echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "EXPORT_PATH=$RUNNER_TEMP/export" >> "$GITHUB_ENV"
 
       - name: Write the App Store Connect key
         env:
@@ -71,7 +76,7 @@ jobs:
           xcodebuild -exportArchive
           -archivePath "$ARCHIVE"
           -exportOptionsPlist ios/ci/ExportOptions.plist
-          -exportPath "${{ runner.temp }}/export"
+          -exportPath "$EXPORT_PATH"
           -allowProvisioningUpdates
           -authenticationKeyPath "$KEY_PATH"
           -authenticationKeyID "${{ secrets.ASC_KEY_ID }}"

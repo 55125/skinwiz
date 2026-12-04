@@ -4,6 +4,7 @@ import { getProduct } from "@/lib/queries";
 import { getShelfEntry, isShelfStatus, setShelfEntry } from "@/lib/shelf";
 import { rateLimit, readJsonBody } from "@/lib/api-guard";
 import { onShelfChange } from "@/lib/checkins";
+import { recordActivation } from "@/lib/analytics/activation";
 
 export async function POST(request: Request) {
   const limited = rateLimit(request, "shelf", 60, 60 * 1000);
@@ -26,5 +27,6 @@ export async function POST(request: Request) {
   // Starting a product (marked opened) schedules outcome check-ins for
   // visitors who saved an email with check-ins on; see lib/checkins.ts.
   onShelfChange(sessionId, product.id, product.concernId, before, getShelfEntry(sessionId, product.id), new Date());
+  if (body.status !== null && !before) await recordActivation(request, "shelf-add");
   return NextResponse.json({ ok: true });
 }

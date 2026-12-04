@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { landingMeta, retailerClickMeta } from "@/lib/meta-client";
 import { isShoppingLink } from "@/lib/meta-shared";
+import { captureClinicCode } from "@/components/clinic-code";
 
 // First-party, cookieless site statistics (lib/analytics/, POST /api/e).
 // Sends a pageview on each navigation, outbound link clicks (retailer
@@ -42,6 +43,7 @@ export function AnalyticsBeacon() {
   useEffect(() => {
     if (pathname.startsWith("/admin")) return;
     const params = new URLSearchParams(window.location.search);
+    captureClinicCode(params);
     const meta = landingMeta();
     sendEvent({
       kind: "pageview",

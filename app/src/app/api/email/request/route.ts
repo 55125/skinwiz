@@ -6,6 +6,7 @@ import { appSecret, generateSignInCode, hashSignInCode, normalizeEmail } from "@
 import { sendEmail } from "@/lib/email";
 import { signInEmail } from "@/lib/email-templates";
 import { safeNextPath, signInUrl } from "@/lib/email-links";
+import { recordActivation } from "@/lib/analytics/activation";
 
 const PER_ADDRESS_PER_HOUR = 3;
 // Someone rotating IPs can still aim links at one inbox; this caps it per day.
@@ -41,5 +42,6 @@ export async function POST(request: Request) {
     const res = await sendEmail({ to: email, ...msg, category: "transactional" });
     if (!res.ok) console.error(`[email] sign-in link failed: ${res.error}`);
   }
+  await recordActivation(request, "email-start");
   return NextResponse.json({ ok: true });
 }

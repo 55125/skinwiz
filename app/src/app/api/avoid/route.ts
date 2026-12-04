@@ -3,6 +3,7 @@ import { rateLimit, readJsonBody } from "@/lib/api-guard";
 import { readAvoidIds, readNotOnLabelIds, sanitizeAvoidIds, writeAvoidIds } from "@/lib/avoid";
 import { getNotOnLabel } from "@/db/patch-test-series";
 import { mergeAvoidIds } from "@/lib/avoid-import";
+import { recordActivation } from "@/lib/analytics/activation";
 
 // { ids } replaces the list; { add } merges into the current list (the
 // patch-test import), so a stale page can't drop anything. Either can carry
@@ -22,12 +23,17 @@ export async function POST(request: Request) {
     const existing = await readAvoidIds();
     const { merged, added, already } = mergeAvoidIds(existing, sanitizeAvoidIds(body.add));
     const newOff = mergedOff.filter((id) => !keptOff.includes(id));
-    if (added.length > 0 || newOff.length > 0) await writeAvoidIds(merged, mergedOff);
+    if (added.length > 0 || newOff.length > 0) {
+      await writeAvoidIds(merged, mergedOff);
+      await recordActivation(request, "avoid-add");
+    }
     return NextResponse.json({ ok: true, ids: merged, added, already, notOnLabel: mergedOff, addedNotOnLabel: newOff });
   }
   if (Array.isArray(body?.ids)) {
     const ids = sanitizeAvoidIds(body.ids);
+    const before = await readAvoidIds();
     await writeAvoidIds(ids, mergedOff);
+    if (ids.some((id) => !before.includes(id))) await recordActivation(request, "avoid-add");
     return NextResponse.json({ ok: true, ids, notOnLabel: mergedOff });
   }
   if (Array.isArray(body?.notOnLabel)) {

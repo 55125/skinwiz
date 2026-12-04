@@ -5,6 +5,7 @@ import { Share, Smartphone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SITE_NAME } from "@/lib/brand";
 import { getInstallPrompt, isIOS, isStandalone, onInstallPromptChange } from "@/lib/install-prompt";
+import { isNativeApp } from "@/lib/native-app";
 
 const DISMISS_KEY = "install-card-dismissed";
 
@@ -13,7 +14,7 @@ type Mode = "hidden" | "prompt" | "ios";
 // "Add to your home screen" on the My skin pages. Chrome/Edge/Android get a
 // one-tap Install button; iPhone and iPad get Share-menu steps, since Safari
 // has no install API. Hidden when already installed, on browsers that can't
-// install, and for good once dismissed.
+// install, inside the store app, and for good once dismissed.
 export function InstallAppCard() {
   const current = useSyncExternalStore(onInstallPromptChange, currentMode, (): Mode => "hidden");
   const [closed, setClosed] = useState(false);
@@ -69,7 +70,7 @@ export function InstallAppCard() {
 }
 
 function currentMode(): Mode {
-  if (isStandalone() || dismissed()) return "hidden";
+  if (isStandalone() || isNativeApp() || dismissed()) return "hidden";
   if (isIOS()) return "ios";
   return getInstallPrompt() ? "prompt" : "hidden";
 }

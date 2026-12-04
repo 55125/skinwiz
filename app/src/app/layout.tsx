@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/site-url";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/brand";
 import { AnalyticsBeacon } from "@/components/analytics-beacon";
 import { ServiceWorker } from "@/components/service-worker";
+import { NativeAppBridge } from "@/components/native-app-bridge";
 import { MetaConsent } from "@/components/meta-consent";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* After the beacon: its landing event must be stored before the pixel loads. */}
         <MetaConsent />
         <ServiceWorker />
+        <NativeAppBridge />
       </body>
     </html>
   );

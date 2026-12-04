@@ -4,3 +4,4 @@ app/data/*.db
 app/data/*.db-*
 .git
 scratch
+mobile

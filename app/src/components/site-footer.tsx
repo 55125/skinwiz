@@ -32,6 +32,7 @@ function footerLinks() {
         { href: "/for-clinicians", label: "Dermatologist panel" },
         { href: "/connect", label: "Use in your AI assistant" },
         { href: "/about", label: "About & methodology" },
+        { href: "/feedback", label: "Send feedback" },
         { href: "/contact", label: "Contact" },
         { href: "/privacy", label: "Privacy policy" },
         { href: "/privacy#health-data", label: "Consumer health data privacy" },

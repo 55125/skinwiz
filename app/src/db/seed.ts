@@ -22,6 +22,7 @@ import { linkAllDailymedImages } from "@/lib/product-images/link";
 import { seedStarterRoutines } from "./starter-routines";
 import { resolveMerges, reviewedMergeRows, type FlaggedRow, type MergeRow } from "./product-merges";
 import { PRODUCT_ID_RENAMES } from "./product-id-renames";
+import { refileConcerns } from "@/lib/listing-rules";
 
 const REPO_ROOT = path.resolve(process.cwd(), "..");
 // Four sources: the primary openFDA catalog, the DailyMed resolution pass
@@ -541,6 +542,19 @@ function reseed() {
       });
     }
   }
+
+  // Extra concern listings the product's name rules out (a fungal nail patch
+  // whose only labeled active is glycerin isn't also dry-skin care), and a
+  // few the name rules in (lib/listing-rules.ts refileConcerns).
+  let refiled = 0;
+  for (const p of productBatch) {
+    const next = refileConcerns({ ...p, activeIds: p.activeIds as string[], concernIds: p.concernIds as string[] });
+    if (next.join() !== (p.concernIds as string[]).join()) {
+      p.concernIds = next;
+      refiled++;
+    }
+  }
+  console.log(`  re-filed the extra concern listings of ${refiled} products by name`);
 
   // Affiliate rows may only ever attach to these (never a prescription).
   const otcNdc = new Set(seenNdc);

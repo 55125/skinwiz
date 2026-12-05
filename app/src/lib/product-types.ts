@@ -58,7 +58,9 @@ type Rule = { type: ProductTypeId; name?: RegExp; form?: RegExp; concern?: strin
 // \b doesn't see accented letters as word characters, so the non-English
 // words are matched as plain substrings where that's safe.
 const RULES: Rule[] = [
-  { type: "oral-care", form: /DENTIFRICE|MOUTHWASH|RINSE/ },
+  // RINSE alone isn't enough: acne face washes are filed as RINSE too. A
+  // mouth rinse is placed by its name or the oral-care concern below.
+  { type: "oral-care", form: /DENTIFRICE|MOUTHWASH/ },
   { type: "oral-care", name: /tooth ?paste|mouth ?wash|dentifric|zahnpasta|di[sş] macunu|dentífric|dentifrice|mondwater|gum care/i },
   { type: "oral-care", concern: "oral-care" },
   { type: "lip-care", name: /lip ?balm|lip ?butter|lip (care|therapy|treatment|mask|oil|repair)|chapstick|carmex|dudak bakım|baume à lèvres|lippenpflege/i },
@@ -66,8 +68,7 @@ const RULES: Rule[] = [
   { type: "makeup", form: /LIPSTICK/ },
   { type: "deodorant", name: /deodorant|antiperspirant|anti-?transpirant|déodorant|déo\b|deo\b|deo-|terleme/i },
   { type: "deodorant", concern: "excessive-sweating" },
-  { type: "hair-care", name: /shampoo|shampooing|conditioner|hair|scalp|cheveux|haar|saç|capelli|cabello|apr[eè]s-shampo|balsamo|dry shampoo|sea salt (spray|texture)|texture spray|leave-?in|curl|keratin/i },
-  { type: "hair-care", form: /SHAMPOO/ },
+  { type: "hair-care", name: /shampoo|shampooing|conditioner|hair|scalp|cheveux|haar|saç|capelli|cabello|apr[eè]s-shampo|balsamo|dry shampoo|sea salt (spray|texture)|texture spray|leave-?in|curl|keratin|beard|moustache|mustache/i },
   { type: "hair-care", concern: "hair-care" },
   { type: "hair-care", concern: "hair-loss" },
   { type: "hair-care", concern: "dandruff-seb-derm" },
@@ -80,6 +81,9 @@ const RULES: Rule[] = [
   { type: "body-care", name: /\bbody\b|hand ?(cream|wash|soap|lotion|sanitizer)|\bhands?\b|\bfoot\b|\bfeet\b|shower|duş|douche|doccia|ducha|duschgel|bath|vücut|corps|körper|corpo|cuerpo|handzeep|crème mains|el kremi|baby (wash|lotion|oil)/i },
   { type: "cleansers", name: /cleanser|cleansing|face ?wash|facial wash|micellar|micellaire|make-?up remover|makeup remov|demaquill|démaquill|nettoyant|reinigung|temizle|detergente|limpiador|limpiadora|foaming (wash|gel)|\bsoap\b|savon|seife|sabun|\bwash\b/i },
   { type: "cleansers", form: /^SOAP|BAR/ },
+  // After the name rules: an acne body wash or an SPF lotion filed with the
+  // SHAMPOO dosage form isn't hair care.
+  { type: "hair-care", form: /SHAMPOO/ },
   { type: "toners", name: /\btoner\b|\btonic\b|tonique|tónico|tonico|gesichtswasser|\bessence\b|\bmist\b|\bpads?\b|tonik/i },
   { type: "serums", name: /\bserum\b|sérum|siero|serumu|ampoule|ampule|booster|concentrate|\bdrops\b|exfoliant|exfoliat|\bpeel\b|\bbha\b|\baha\b|retinol|niacinamide \d|\bscrub\b|pore minimi[sz]er/i },
   // Medicated OTC products the name alone doesn't place (Adapalene gel,

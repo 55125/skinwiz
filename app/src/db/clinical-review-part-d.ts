@@ -100,7 +100,7 @@ export function partD(dbPath: string): { html: string; questions: string[]; rule
     [
       "D3",
       "Dry skin &amp; eczema: left off the list",
-      `Products with a topical antihistamine or antifungal active: ${list(ECZEMA_EXCLUDED_ACTIVES)}, also matched in the label's active text by ${re(ECZEMA_EXCLUDED_TEXT)}. They keep their own pages, stay in search and on Itch relief / Antifungal, and lose their filter chips here.${cnt(`${n?.eczemaExcluded} products today`)} Source: <code>lib/listing-rules.ts</code>.`,
+      `Products with a topical antihistamine, antifungal or “-caine” anesthetic active: ${list(ECZEMA_EXCLUDED_ACTIVES)}, also matched in the label's active text by ${re(ECZEMA_EXCLUDED_TEXT)}. They keep their own pages, stay in search and on Itch relief / Antifungal, and lose their filter chips here.${cnt(`${n?.eczemaExcluded} products today`)} Source: <code>lib/listing-rules.ts</code>.`,
     ],
     [
       "D4",
@@ -174,7 +174,7 @@ export function partD(dbPath: string): { html: string; questions: string[]; rule
     .join("\n");
 
   const questions = [
-    "D3: topical antihistamines and antifungals are <b>removed</b> from the eczema list rather than ranked lower. Pramoxine (an anti-itch anesthetic) stays. Right call on both?",
+    "D3: topical antihistamines, antifungals and -caine anesthetics (lidocaine, benzocaine) are <b>removed</b> from the eczema list rather than ranked lower. Pramoxine (an anti-itch anesthetic) stays. Right call on both?",
     "D5: SPF 30 is the line for “first”. Tinted mineral sunscreens count as sunscreens (useful for melasma), powders as makeup. Agree?",
     `D7: products above the monograph maximum are hidden from concern lists${n ? ` (${n.aboveMonograph} today)` : ""}. Some are filing errors on otherwise normal products. Hide, or show with the note?`,
     "D1: retinyl palmitate in the first 12 ingredients now triggers the retinoid + acid caution. Too sensitive for a common antioxidant ester?",

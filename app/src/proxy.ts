@@ -5,6 +5,7 @@ import { CRON_PATH_PREFIX, isCronAuthorized } from "@/lib/cron-auth";
 import { openForReview } from "@/lib/review-mode";
 import { isSameOrigin } from "@/lib/api-guard";
 import { safeEqual } from "@/lib/tokens";
+import { EDGE_CACHE_HEADER, edgeCacheValue, edgeCacheable } from "@/lib/edge-cache";
 
 export async function proxy(request: NextRequest) {
   // One canonical host: www.activelyskin.com -> activelyskin.com, path intact.
@@ -56,7 +57,16 @@ export async function proxy(request: NextRequest) {
     // network reviews: SEO crawlers allowed and one high rate ceiling for all.
     reviewMode: openForReview(),
   });
-  if (verdict.action === "allow") return NextResponse.next();
+  if (verdict.action === "allow") {
+    const cacheable = edgeCacheable({
+      method: request.method,
+      pathname: request.nextUrl.pathname,
+      search: request.nextUrl.searchParams,
+      headers: request.headers,
+      cookieNames: request.cookies.getAll().map((c) => c.name),
+    });
+    return cacheable ? NextResponse.next({ headers: { [EDGE_CACHE_HEADER]: edgeCacheValue() } }) : NextResponse.next();
+  }
   const body =
     verdict.status === 503
       ? "The site is very busy right now. Please try again in a couple of minutes."

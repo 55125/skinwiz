@@ -47,9 +47,9 @@ export function SeriesCountDialog({ onPick, onClose }: { onPick: (id: string) =>
             <p className="text-sm text-muted-foreground">We&apos;ll pick the matching series and remember it in this browser.</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {QUICK.map((n) => (
-                <Button key={n} type="button" variant="outline" className="h-auto flex-col gap-0 py-2" onClick={() => choose(n)}>
+                <Button key={n} type="button" variant="outline" className="h-auto min-w-0 flex-col gap-0 px-2 py-2 whitespace-normal" onClick={() => choose(n)}>
                   <span className="text-base font-semibold">{n}</span>
-                  <span className="text-xs font-normal text-muted-foreground">{hint(n)}</span>
+                  <span className="text-xs font-normal text-balance text-muted-foreground">{hint(n)}</span>
                 </Button>
               ))}
             </div>
@@ -61,9 +61,9 @@ export function SeriesCountDialog({ onPick, onClose }: { onPick: (id: string) =>
             </h2>
             <div className="grid gap-2">
               {matches.map((s) => (
-                <Button key={s.id} type="button" variant="outline" className="h-auto justify-between py-2 text-left" onClick={() => onPick(s.id)}>
+                <Button key={s.id} type="button" variant="outline" className="h-auto min-w-0 justify-between gap-3 py-2 text-left whitespace-normal" onClick={() => onPick(s.id)}>
                   <span className="font-medium">{s.short}</span>
-                  <span className="text-xs font-normal text-muted-foreground">{allergenCount(s)} allergens</span>
+                  <span className="shrink-0 text-xs font-normal text-muted-foreground">{allergenCount(s)} allergens</span>
                 </Button>
               ))}
             </div>

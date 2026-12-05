@@ -46,6 +46,18 @@ test("different formaldehyde releasers point at the family", () => {
   assert.equal(r.suspects[0].kind, "group");
 });
 
+test("overlapping families matching the same chemicals show once", () => {
+  const r = analyzeReactions(
+    [product("A", ["dmdm-hydantoin"]), product("B", ["diazolidinyl-urea"]), product("C", ["imidazolidinyl-urea"])],
+    [],
+    N,
+  );
+  const groups = r.suspects.filter((s) => s.kind === "group");
+  assert.deepEqual(groups.map((g) => g.id), ["formaldehyde-and-releasers"]);
+  assert.equal(groups[0].strength, "strong");
+  assert.equal(groups[0].members?.length, 3);
+});
+
 test("shared uncommon ingredients count; common or tolerated ones don't", () => {
   const r = analyzeReactions(
     [

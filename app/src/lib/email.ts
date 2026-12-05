@@ -17,6 +17,8 @@ export type EmailMessage = {
   unsubscribeUrl?: string;
   /** Lets the provider drop a duplicate send if a job retries (Resend keeps keys 24h). */
   idempotencyKey?: string;
+  /** Overrides EMAIL_REPLY_TO for this message (the feedback form's optional reply address). */
+  replyTo?: string;
 };
 
 export type SendResult = { ok: true; id: string | null } | { ok: false; error: string; retryable: boolean };
@@ -56,6 +58,7 @@ export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
         `From: ${emailFrom()}`,
         `Subject: ${msg.subject}`,
         `Category: ${msg.category}`,
+        ...(msg.replyTo ? [`Reply-To: ${msg.replyTo}`] : []),
         ...Object.entries(headers).map(([k, v]) => `${k}: ${v}`),
         "",
         msg.text,
@@ -81,7 +84,7 @@ export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
         html: msg.html,
         text: msg.text,
         headers,
-        ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}),
+        ...(msg.replyTo ?? process.env.EMAIL_REPLY_TO ? { reply_to: msg.replyTo ?? process.env.EMAIL_REPLY_TO } : {}),
       }),
       signal: AbortSignal.timeout(15_000),
     });

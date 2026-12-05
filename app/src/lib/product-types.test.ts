@@ -28,6 +28,15 @@ test("FDA forms and concerns place what the name doesn't", () => {
   assert.equal(t("Universal Original Petroleum", "JELLY", ["dry-skin-eczema"]), "moisturizers");
   assert.equal(t("Ultra Sheer", "LOTION", ["sun-protection"]), "sunscreen");
   assert.equal(t("Something Unnamed"), "other");
+  // RINSE and SHAMPOO forms are also used for face and body washes and SPF
+  // lotions: the name wins.
+  assert.equal(t("Perfect Purity Oil Free Acne Wash", "RINSE", ["acne"]), "cleansers");
+  assert.equal(t("PoreFect", "RINSE", ["acne"]), "treatments");
+  assert.equal(t("Antiseptic Mouth Rinse", "RINSE", ["oral-care"]), "oral-care");
+  assert.equal(t("ProBliva Antibacterial and Acne Body Wash", "SHAMPOO", ["acne"]), "body-care");
+  assert.equal(t("Spf30 Everyday/year-round Sunscreen", "SHAMPOO", ["sun-protection"]), "sunscreen");
+  assert.equal(t("Selsun Blue", "SHAMPOO", []), "hair-care");
+  assert.equal(t("Classic Blend Moustache Wax"), "hair-care");
 });
 
 test("drug or cosmetic follows the data source", () => {

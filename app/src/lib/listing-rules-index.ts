@@ -75,6 +75,7 @@ function build(): Index {
       dosageForm: r.dosageForm,
       strengths: r.strengths ? (JSON.parse(r.strengths) as Record<string, number>) : null,
       label: r.hasLabel ? { broadSpectrum15: !!r.bs15, sunburnOnly: !!r.sunburnOnly } : null,
+      dataSource: r.dataSource,
     };
     const concernIds = new Set([r.concernId, ...(JSON.parse(r.concernIds ?? "[]") as string[])]);
     for (const concernId of concernIds) {

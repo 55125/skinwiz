@@ -33,6 +33,7 @@ import { KindBadge } from "@/components/kind-badge";
 import { brandSlug, getBrand } from "@/lib/catalog-index";
 import { rxLinkForActives } from "@/lib/rx-crosslinks";
 import { classifyProductType, DRY_SKIN_TYPES, getProductType, regulatoryKind } from "@/lib/product-types";
+import { offTopicReason } from "@/lib/listing-rules";
 import { checkShownFor, FREE_FROM_CHECKS, ingredientFailsCheck, shownFreeFromFlags } from "@/db/ingredient-flags";
 import { findSafeSwaps, findSimilarProductsCached } from "@/lib/similar";
 import { findDupesCached } from "@/lib/dupes";
@@ -187,7 +188,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     : undefined;
   const concernFits = !noTrackedActive || product.concernId !== "dry-skin-eczema" || DRY_SKIN_TYPES.has(noActiveType?.id ?? "");
   // Other concern pages it's listed on (an SPF moisturizer: sun protection and dry skin).
-  const alsoIn = (product.concernIds as string[]).filter((id) => id !== product.concernId).flatMap((id) => getConcern(id) ?? []);
+  // Not one whose listing leaves it out (lib/listing-rules.ts): a fungal nail
+  // patch with a glycerin active isn't "also in Dry skin & eczema".
+  const alsoIn = (product.concernIds as string[])
+    .filter((id) => id !== product.concernId && !offTopicReason({ ...product, concernId: id, activeIds: product.activeIds as string[] }))
+    .flatMap((id) => getConcern(id) ?? []);
   const evidenceNotes = getEvidenceNotesForActives(product.activeIds as string[], product.concernId);
   const affiliateLinks = getAffiliateLinksForProduct(product.id);
   const manualLinks = getManualLinksForProduct(product.id);

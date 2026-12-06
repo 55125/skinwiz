@@ -111,7 +111,10 @@ export default function PrivacyPage() {
           any page address. Nothing on the sheet names the patient.
         </li>
         <li>
-          <strong>Messages</strong>: if you email us, we keep your email address and what you send.
+          <strong>Messages</strong>: if you email us, we keep your email address and what you send. If you use the{" "}
+          <Link href="/feedback">feedback form</Link>, we receive your message, the page you sent it from and, only if
+          you give one, your email address. The form is delivered to our inbox by email and is not saved in our
+          database. Please don&apos;t put health details in it.
         </li>
       </ul>
       <h3>Information collected automatically</h3>
@@ -339,8 +342,8 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Service providers</strong> who run the site for us: our hosting provider (Railway) and, if you
-          add an email address, our email delivery provider (Resend), which receives your address and the content
-          of the emails we send you in order to deliver them. They process data on our instructions.
+          add an email address or use the feedback form, our email delivery provider (Resend), which receives your
+          address and the content of the emails we send you (or the feedback you send us) in order to deliver them. They process data on our instructions.
         </li>
         <li>
           <strong>Meta Platforms</strong>, only if you arrived from one of our ads, as described under{" "}

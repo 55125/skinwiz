@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Menu, Search, UserRound, X } from "lucide-react";
+import { ChevronDown, Menu, MessageSquare, Search, UserRound, X } from "lucide-react";
 import { SearchBar } from "@/components/search-bar";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,8 @@ import {
 // it (Ingredients), what a dermatologist might prescribe (Prescriptions,
 // only while FEATURE_RX_CATALOG is on), what others use (Routines), and your
 // own stuff (My skin, which also holds the Auto/Light/Dark switch). Clinician pages sit apart as one small link.
+// Feedback sits in the top bar (and at the top of the phone menu) so it's
+// always one tap away; the link carries the current page along.
 
 type Concern = { id: string; name: string };
 
@@ -33,6 +35,10 @@ function concernItems(concerns: Concern[]): NavItem[] {
     { href: "/browse", label: "All products", hint: "Filter the full catalog", divider: true },
     { href: "/same", label: "Store-brand equivalents", hint: "Same active, same strength, lower price" },
   ];
+}
+
+function feedbackHref(pathname: string) {
+  return pathname === "/feedback" ? "/feedback" : `/feedback?from=${encodeURIComponent(pathname)}`;
 }
 
 const CONCERN_PREFIXES = ["/concern", "/browse", "/product", "/same"];
@@ -156,7 +162,7 @@ function NavMenu({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors",
+          "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors xl:px-3",
           active || open
             ? "bg-brand-soft font-medium text-brand-foreground"
             : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -293,6 +299,15 @@ function MobileMenu({ pathname, concerns, showSearch, rx }: { pathname: string; 
             </div>
           )}
           <nav className="flex flex-col">
+            <Link
+              href={feedbackHref(pathname)}
+              onClick={() => setOpen(false)}
+              aria-current={pathname === "/feedback" ? "page" : undefined}
+              className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-[15px] font-medium transition-colors hover:bg-muted aria-[current=page]:bg-brand-soft"
+            >
+              <MessageSquare className="h-4 w-4 text-brand" />
+              Send feedback
+            </Link>
             {heading("My skin")}
             <div className="grid grid-cols-2">{MY_SKIN_ITEMS.map(link)}</div>
             <ThemeSwitch className="px-3 py-2" />
@@ -330,7 +345,7 @@ export function SiteNav({ concerns, rx = false }: { concerns: Concern[]; rx?: bo
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "shrink-0 rounded-full px-3 py-1.5 transition-colors",
+        "shrink-0 rounded-full px-2.5 py-1.5 transition-colors xl:px-3",
         active ? "bg-brand-soft font-medium text-brand-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
         extra,
       )}
@@ -345,7 +360,7 @@ export function SiteNav({ concerns, rx = false }: { concerns: Concern[]; rx?: bo
           <SearchBar compact />
         </div>
       )}
-      <nav className="hidden shrink-0 items-center gap-1 text-sm lg:flex">
+      <nav className="hidden shrink-0 items-center gap-0.5 text-sm lg:flex xl:gap-1">
         <NavMenu
           label="Concerns"
           items={concernItems(concerns)}
@@ -374,6 +389,23 @@ export function SiteNav({ concerns, rx = false }: { concerns: Concern[]; rx?: bo
           "For clinicians",
           ["/for-clinicians", "/clinic-tools", "/clinicians"].some((h) => isActive(pathname, h)),
         )}
+        <Link
+          href={feedbackHref(pathname)}
+          aria-current={pathname === "/feedback" ? "page" : undefined}
+          title="Send feedback"
+          className={cn(
+            // Icon-only (tooltip + screen-reader label) below 1440px, where a
+            // worded pill would squeeze the search box away; the word shows
+            // once the header (max-w-7xl) has room for it.
+            "flex shrink-0 items-center gap-1.5 rounded-full border p-2 transition-colors min-[1440px]:px-3 min-[1440px]:py-1.5",
+            pathname === "/feedback"
+              ? "border-brand bg-brand-soft font-medium text-brand-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only min-[1440px]:not-sr-only">Feedback</span>
+        </Link>
         <div className="ml-1">
           <NavMenu
             label="My skin"

@@ -11,11 +11,12 @@ export const metadata: Metadata = {
 
 const mail = (subject: string) => `mailto:${LEGAL_EMAIL}?subject=${encodeURIComponent(subject)}`;
 
-const TOPICS: { title: string; body: string; subject: string }[] = [
+const TOPICS: { title: string; body: string; subject: string; form?: string }[] = [
   {
     title: "Questions and feedback",
     body: "Something unclear, a feature you'd like, or a page that didn't work.",
     subject: "Question",
+    form: "/feedback",
   },
   {
     title: "Corrections",
@@ -58,9 +59,16 @@ export default function ContactPage() {
           <li key={t.title} className="rounded-2xl border bg-card p-4">
             <h2 className="font-medium">{t.title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{t.body}</p>
-            <a href={mail(t.subject)} className="mt-2 inline-block text-sm font-medium text-brand hover:underline">
-              Email about this
-            </a>
+            <div className="mt-2 flex flex-wrap gap-x-4 text-sm font-medium">
+              {t.form && (
+                <Link href={t.form} className="text-brand hover:underline">
+                  Use the feedback form
+                </Link>
+              )}
+              <a href={mail(t.subject)} className="text-brand hover:underline">
+                Email about this
+              </a>
+            </div>
           </li>
         ))}
       </ul>

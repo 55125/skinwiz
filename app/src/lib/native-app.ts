@@ -68,17 +68,31 @@ export function onAppLinkOpen(go: (path: string) => void): () => void {
   if (!app?.addListener) return () => {};
   let handle: PluginListener | null = null;
   let cancelled = false;
-  (app.addListener as (e: string, cb: (ev: { url: string }) => void) => Promise<PluginListener>)("appUrlOpen", (ev) => {
-    try {
-      const u = new URL(ev.url);
-      if (u.hostname === "activelyskin.com" || u.hostname === "www.activelyskin.com") go(`${u.pathname}${u.search}${u.hash}`);
-    } catch {}
-  }).then((h) => {
-    if (cancelled) h.remove();
-    else handle = h;
-  });
+  try {
+    // The app shell's own plugin glue returns the listener handle directly,
+    // while @capacitor/core returns a Promise of it. Accept both: calling
+    // .then on the plain handle threw in the root layout and showed the
+    // error page on every screen of the app (Dec 5 2026).
+    const added = (app.addListener as (e: string, cb: (ev: { url: string }) => void) => PluginListener | Promise<PluginListener>)(
+      "appUrlOpen",
+      (ev) => {
+        try {
+          const u = new URL(ev.url);
+          if (u.hostname === "activelyskin.com" || u.hostname === "www.activelyskin.com") go(`${u.pathname}${u.search}${u.hash}`);
+        } catch {}
+      },
+    );
+    Promise.resolve(added)
+      .then((h) => {
+        if (cancelled) h?.remove();
+        else handle = h ?? null;
+      })
+      .catch(() => {});
+  } catch {}
   return () => {
     cancelled = true;
-    handle?.remove();
+    try {
+      handle?.remove();
+    } catch {}
   };
 }

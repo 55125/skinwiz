@@ -23,7 +23,7 @@ export function SiteHeader() {
   const concerns = CONCERN_DEFINITIONS.map((c) => ({ id: c.id, name: c.name }));
   return (
     <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center min-[1440px]:max-w-7xl justify-between gap-4 px-4">
         <SiteLogo />
         <SiteNav concerns={concerns} rx={FEATURES.RX_CATALOG} />
       </div>

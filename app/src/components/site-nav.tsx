@@ -394,16 +394,17 @@ export function SiteNav({ concerns, rx = false }: { concerns: Concern[]; rx?: bo
           aria-current={pathname === "/feedback" ? "page" : undefined}
           title="Send feedback"
           className={cn(
-            // Icon-only (tooltip + screen-reader label): the bar is capped at
-            // max-w-6xl and a worded pill would squeeze the search box away.
-            "flex shrink-0 items-center rounded-full border p-2 transition-colors",
+            // Icon-only (tooltip + screen-reader label) below 1440px, where a
+            // worded pill would squeeze the search box away; the word shows
+            // once the header (max-w-7xl) has room for it.
+            "flex shrink-0 items-center gap-1.5 rounded-full border p-2 transition-colors min-[1440px]:px-3 min-[1440px]:py-1.5",
             pathname === "/feedback"
               ? "border-brand bg-brand-soft font-medium text-brand-foreground"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
           <MessageSquare className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only">Send feedback</span>
+          <span className="sr-only min-[1440px]:not-sr-only">Feedback</span>
         </Link>
         <div className="ml-1">
           <NavMenu
